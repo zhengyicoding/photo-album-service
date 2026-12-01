@@ -1,0 +1,476 @@
+# Chaos benchmark scoring rubric (SPEC.md §6.3).
+#
+# FROZEN once merged. Any change requires a dated entry in RUBRIC_CHANGELOG.md with a written
+# reason; a threshold is never loosened to make a score look better (SPEC §0).
+#
+# Values marked FILL-ONCE are written exactly once, by a changelog entry, from the run named in
+# their comment, and are never edited again. Values marked AWS-PLACEHOLDER are set after the first
+# AWS run and before any AWS tuning (SPEC §6.2, L1). Nothing else in this file is a placeholder.
+#
+# Every threshold below is mechanical: it names the load it is measured under, the time window,
+# the metric (and which percentile), and the comparison. Where a criterion says "≤" or "<", the
+# boundary is exactly as written.
+
+version: 1
+frozen: true
+
+# --------------------------------------------------------------------------------------------
+# Shared definitions. Every scenario refers to these by name.
+# --------------------------------------------------------------------------------------------
+definitions:
+
+  reference_rates:
+    # All scenario load rates are fractions of a FIXED reference rate, so a tuned system is
+    # measured under the same offered load as the baseline (comparable before/after numbers).
+    local:
+      # FILL-ONCE: median T1 result (rps) of the first baseline run (all performance flags off,
+      # photos.routing=sync-only), rounded down to a multiple of 10. Written in the changelog entry
+      # that records that run, before any M4/M5 tuning.
+      reference_rps: null
+    aws:
+      # AWS-PLACEHOLDER: median T1 result of the first AWS run, set before any AWS tuning.
+      reference_rps: null
+
+  standard_mix:
+    # SPEC §6.1. Each request is drawn independently with these weights from a seeded PRNG.
+    seed: 20261201
+    weights:
+      album_get: 60      # GET /albums/{id}, id uniform over the seeded albums
+      album_list: 15     # GET /albums?page=P&size=20, P uniform over 0..9
+      album_create: 15   # POST /albums, valid JSON body
+      small_upload: 8    # POST /albums/{id}/photos, PNG, size uniform 20 KiB .. 1 MiB
+      large_upload: 2    # POST /albums/{id}/photos, PNG, size uniform 1 MiB + 1 B .. 10 MiB
+    seed_data:
+      albums: 1000       # created before warm-up; reads and uploads target these albums
+    # Endpoint classes used in thresholds:
+    #   reads   = album_get + album_list
+    #   uploads = small_upload + large_upload
+
+  load_model:
+    # Open model: requests are issued at the stated arrival rate regardless of response times,
+    # so a slow server cannot reduce its own offered load (no coordinated omission).
+    type: constant_arrival_rate
+    client_timeout_ms: 10000          # per request, measured from first byte sent
+
+  measurement:
+    latency: client_observed          # request start -> full response body received
+    percentiles_reported: [p50, p95, p99, max]   # per endpoint class, per window, always
+    # Timestamps are the request's start time unless a criterion says otherwise.
+    bucket_seconds: 1
+
+  # What counts as an error, for every error-rate criterion unless a scenario overrides it.
+  error:
+    counts_as_error:
+      - "HTTP status 500-599"
+      - "no response within client_timeout_ms"
+      - "connection refused/reset before a status line is received (classed with timeouts:
+         the client got no response)"
+    never_an_error:
+      - "HTTP status 400-499 (4xx is the correct answer to a bad request)"
+      - "HTTP status 200-299"
+    error_rate: "errors / all standard-mix requests in the window (fault-injector traffic,
+                 e.g. F8 bad inputs or F9 slow clients, is never in the denominator)"
+
+  recovery_time:
+    # Starts at t_fault_stop: the instant the injector's stop() returns (dependency restored,
+    # container restarted, spike ended). Ends at the start of the first run of
+    # `stable_run_seconds` consecutive 1-s buckets that are all "good". Recovery time =
+    # end - t_fault_stop. If no such run starts within `max_observation_seconds`, recovery
+    # time is infinite (criterion fails).
+    good_bucket: "error rate of standard-mix requests in the bucket ≤ 0.1%"
+    stable_run_seconds: 10
+    max_observation_seconds: 120
+
+  scenario_timeline:
+    # Every F scenario. T1 and L1 define their own.
+    warm_up_seconds: 60               # load running, excluded from every metric
+    pre_fault_seconds: 60             # load running, metrics reported, not scored
+    # fault window: scenario-specific duration, [t_fault_start, t_fault_stop)
+    post_fault_seconds: 120           # load running, used for recovery time
+    # Then the load driver stops; the audit starts at
+    #   max(t_fault_stop + 55 s, t_last_response + 15 s).
+    # 55 s = upload-sweeper bound (45 s) + one sweep interval (10 s), see docs/ARCHITECTURE.md.
+
+  auditor:
+    starts_after: "max(t_fault_stop + 55 s, t_last_response + 15 s); load stopped and drained"
+    checks:   # SPEC §6.1, plus the staging-flow states
+      - id: albums_readable
+        rule: "every album that got 201 is readable with exactly the data that was sent"
+      - id: completed_uploads_stored
+        rule: "every photo that got 201 is COMPLETED and its object exists at its final key"
+      - id: accepted_uploads_final
+        rule: "every photo that got 202 is COMPLETED or FAILED (async path, M5)"
+      - id: nothing_in_flight
+        rule: "no photo row is PENDING or EXPIRING at audit time (both are allowed while things
+               settle, never when the audit runs)"
+      - id: final_keys_match_completed
+        rule: "the set of object keys under photos/ equals the set of COMPLETED rows' s3_key
+               (no orphans; no COMPLETED row without its object)"
+      - id: no_duplicates
+        rule: "no two photo rows and no two objects for the same upload request (SQS redelivery)"
+      - id: rows_reference_albums
+        rule: "no photo row references a missing album"
+    ignored: ["objects under staging/"]
+    on_failure: "the scenario scores 0 points, regardless of any other criterion"
+    # The auditor's own queries are not retried. If the auditor cannot complete (e.g. it cannot
+    # reach the DB), the run is INVALID and the scenario is re-run; it never counts as a pass.
+
+  health_probe:
+    # Runs before and after every scenario, and is recorded in report.json / report.md.
+    request: "GET /actuator/health/readiness through the load balancer, and directly on every
+              api replica"
+    poll: "every 1 s, no retries beyond polling, each probe with a 2 s timeout"
+    ready_within_seconds: 60
+    before_scenario: "not ready within 60 s -> scenario is NOT RUN, scores 0, recorded as such"
+    after_scenario: "probed after the audit; not ready within 60 s -> the scenario scores 0
+                     (it left the service broken). The harness then restores the stack before
+                     the next scenario and records that it did."
+
+  measurement_integrity:
+    # No automatic retries anywhere in the measurement path. Every response is counted exactly
+    # as the client received it.
+    load_driver: "Gatling with no retry/tryMax; one attempt per scheduled request"
+    chaos_clients: "JDK HttpClient (no automatic retries); never Apache HttpClient 5, whose
+                    default strategy re-sends requests after 503 + Retry-After"
+    auditor: "read-only queries, no retries (see auditor)"
+    in_scope_retries: "retries inside the system under test (nginx/ALB next-upstream on connect
+                       failure, AWS SDK retries) are part of what is measured and are allowed"
+
+  noise:
+    # How many times each scenario runs; score = median over runs of the scenario's points
+    # (odd counts, so the median is an actual run). Any audit or health failure in any run
+    # makes that scenario 0.
+    T1: 3
+    L1: 1     # 10 minutes of samples; p99 over ~tens of thousands of requests
+    F1: 3     # kill timing relative to in-flight requests varies run to run
+    F2: 1
+    F3: 1
+    F4: 1
+    F5: 1
+    F6: 3     # depends on which messages are mid-processing at the kill
+    F7: 1
+    F8: 1
+    F9: 1
+
+  applicability:
+    # Scenarios that need the async path (SQS + worker) are N/A under photos.routing=sync-only.
+    # N/A scenarios are not run and are removed from the total, so adding the async path in M5
+    # cannot lower the score for reasons unrelated to the async path.
+    requires_async_path: [F5, F6]
+    async_path_present_when: "photos.routing=threshold"
+
+# --------------------------------------------------------------------------------------------
+# Latency SLOs (SPEC §6.2, L1). Thresholds use p99, strictly "<". p95 is reported, not scored.
+# --------------------------------------------------------------------------------------------
+slos:
+  local:
+    album_get_p99_ms: 50        # SPEC: reads p99 < 50 ms
+    album_list_p99_ms: 50       # SPEC: reads p99 < 50 ms
+    album_create_p99_ms: 100    # not in SPEC; single-row INSERT, 2x the read SLO
+    small_upload_p99_ms: 300    # SPEC: small upload p99 < 300 ms
+    large_upload_p99_ms: 2000   # not in SPEC; time to the 201/202 response for 1-10 MiB
+  aws:
+    # AWS-PLACEHOLDER: all five set after the first AWS run, before any AWS tuning (SPEC §6.2).
+    album_get_p99_ms: null
+    album_list_p99_ms: null
+    album_create_p99_ms: null
+    small_upload_p99_ms: null
+    large_upload_p99_ms: null
+
+targets:
+  throughput:
+    local:
+      # FILL-ONCE: 2 x definitions.reference_rates.local.reference_rps, written as a number in
+      # the same changelog entry. Never re-derived from later runs.
+      target_rps: null
+    aws:
+      target_rps: 10000           # SPEC §1
+
+# --------------------------------------------------------------------------------------------
+# Scenarios. Points are all-or-nothing per criterion unless a formula is given.
+# Load rates are fractions of reference_rps for the target being run.
+# --------------------------------------------------------------------------------------------
+scenarios:
+
+  T1:
+    name: Throughput ramp
+    category: throughput
+    points: 20
+    load: "standard mix"
+    procedure:
+      first_step_rps: 25
+      step_multiplier: 1.25        # 25, 31.25, 39.06, ... (rate rounded to 0.01 rps)
+      step_seconds: 60
+      step_warm_up_seconds: 15     # first 15 s of each step excluded from that step's metrics
+      max_rps: 50000
+      stop: "at the first step that fails"
+    step_passes_when:
+      - "error rate ≤ 0.1% over the step's scored 45 s"
+      - "reads p99 < slos.<target>.album_get_p99_ms (reads = album_get + album_list combined)"
+      - "small_upload p99 < slos.<target>.small_upload_p99_ms"
+      - "achieved request rate ≥ 95% of the offered rate (requests completed / 45 s)"
+    result: "T1_rps = offered rate of the highest passing step; median of 3 runs"
+    scoring: "points × min(1, T1_rps / targets.throughput.<target>.target_rps), rounded to 0.1"
+    # On AWS, the SLOs above are the AWS-PLACEHOLDER values; T1 on AWS cannot be scored until
+    # they are set.
+
+  L1:
+    name: Fixed-rate latency
+    category: latency
+    load: "standard mix at 0.70 × reference_rps"
+    duration_seconds: 600
+    warm_up_seconds: 60            # excluded
+    gate: "error rate over the 600 s ≤ 0.1%, else every L1 criterion scores 0"
+    criteria:   # p99 over the 600 s scored window, per endpoint class
+      - { id: L1.album_get,    points: 5, rule: "album_get p99 < slos.<target>.album_get_p99_ms" }
+      - { id: L1.album_list,   points: 4, rule: "album_list p99 < slos.<target>.album_list_p99_ms" }
+      - { id: L1.album_create, points: 3, rule: "album_create p99 < slos.<target>.album_create_p99_ms" }
+      - { id: L1.small_upload, points: 5, rule: "small_upload p99 < slos.<target>.small_upload_p99_ms" }
+      - { id: L1.large_upload, points: 3, rule: "large_upload p99 < slos.<target>.large_upload_p99_ms" }
+
+  F1:
+    name: Kill one api instance mid-load
+    category: fault_tolerance
+    load: "standard mix at 0.50 × reference_rps"
+    fault:
+      local: "SIGKILL one api replica (docker kill); restart it 30 s later"
+      aws: "ECS StopTask on one running api task (ECS starts a replacement)"
+      t_fault_start: "kill issued"
+      t_fault_stop: "restarted replica passes readiness (local) / replacement task healthy (aws)"
+    criteria:
+      - id: F1.error_rate
+        points: 5
+        rule: "error rate of requests started in [t_fault_start, t_fault_start + 60 s] ≤ 1%"
+      - id: F1.error_duration
+        points: 5
+        rule: "(completion time of the last error among requests started in
+               [t_fault_start - 1 s, t_fault_start + 60 s]) - t_fault_start ≤ 5 s;
+               no errors at all also passes"
+
+  F2:
+    name: DB unavailable for 30 s
+    category: fault_tolerance
+    load: "standard mix at 0.50 × reference_rps"
+    fault:
+      local: "Toxiproxy Postgres proxy disabled for 30 s (existing connections closed, new
+              connections refused)"
+      aws: "security-group rule swap removing api -> RDS 5432 for 30 s"
+      duration_seconds: 30
+    criteria:
+      - id: F2.no_hung_requests
+        points: 2
+        rule: "zero client timeouts among requests started in [t_fault_start, t_fault_stop)"
+      - id: F2.fast_503
+        points: 3
+        rule: "p99 latency of the 503 responses to requests started in
+               [t_fault_start, t_fault_stop) ≤ 2500 ms"
+        # Current behavior: requests fail after Hikari connectionTimeout = 2000 ms; 2500 ms
+        # allows 500 ms for the rest of the request path.
+      - id: F2.errors_are_503
+        points: 1
+        rule: "every 5xx to a request started in [t_fault_start, t_fault_stop) is a 503 with a
+               Retry-After header"
+      - id: F2.recovery
+        points: 4
+        rule: "recovery_time ≤ 10 s"
+
+  F3:
+    name: DB latency +200 ms for 60 s
+    category: fault_tolerance
+    load: "standard mix at 0.50 × reference_rps"
+    fault:
+      local: "Toxiproxy latency toxic on the Postgres proxy, downstream (DB -> app), 200 ms,
+              jitter 0, for 60 s (every query round trip +200 ms)"
+      aws: "AWS FIS network latency action, +200 ms on api -> RDS traffic, for 60 s"
+      duration_seconds: 60
+    criteria:
+      - id: F3.reads_do_not_fail
+        points: 4
+        rule: "error rate of reads started in [t_fault_start, t_fault_stop) ≤ 0.1%"
+      - id: F3.no_cascade
+        points: 2
+        rule: "error rate of all requests started in [t_fault_start, t_fault_stop) ≤ 1%"
+      - id: F3.no_hung_requests
+        points: 2
+        rule: "zero client timeouts among requests started in [t_fault_start, t_fault_stop)"
+      - id: F3.recovery
+        points: 2
+        rule: "recovery_time ≤ 10 s"
+    # Read latency is expected to rise ("reads degrade"); p95/p99 are reported, not scored.
+
+  F4:
+    name: S3 latency then errors for 60 s
+    category: fault_tolerance
+    load: "standard mix at 0.50 × reference_rps"
+    fault:
+      local: "phase A, 30 s: Toxiproxy latency toxic on the LocalStack proxy, downstream, 500 ms;
+              phase B, 30 s: LocalStack proxy disabled (connections refused)"
+      aws: "phase A: FIS latency +500 ms on api -> S3; phase B: bucket policy denying the api
+            role s3:* for 30 s"
+      duration_seconds: 60        # t_fault_stop = end of phase B
+    criteria:
+      - id: F4.reads_unaffected_errors
+        points: 3
+        rule: "error rate of reads started in [t_fault_start, t_fault_stop) ≤ 0.1%"
+      - id: F4.reads_unaffected_latency
+        points: 2
+        rule: "reads p99 over [t_fault_start, t_fault_stop) < slos.<target>.album_get_p99_ms"
+      - id: F4.no_hung_requests
+        points: 2
+        rule: "zero client timeouts among requests started in [t_fault_start, t_fault_stop)"
+      - id: F4.uploads_fail_fast
+        points: 2
+        rule: "p99 latency of small_upload responses to requests started in phase B ≤ 1000 ms"
+      - id: F4.recovery
+        points: 1
+        rule: "recovery_time ≤ 10 s"
+
+  F5:
+    name: SQS unavailable for 60 s
+    category: fault_tolerance
+    requires_async_path: true      # N/A under photos.routing=sync-only
+    load: "standard mix at 0.50 × reference_rps"
+    fault:
+      local: "Toxiproxy SQS path (LocalStack proxy, SQS port) disabled for 60 s"
+      aws: "SQS queue policy denying sqs:SendMessage to the api role for 60 s"
+      duration_seconds: 60
+    criteria:
+      - id: F5.no_hung_requests
+        points: 2
+        rule: "zero client timeouts among requests started in [t_fault_start, t_fault_stop)"
+      - id: F5.large_uploads_answer_fast
+        points: 3
+        rule: "every large_upload response in the fault window is 202, or 503 with Retry-After,
+               and their p99 latency ≤ 1000 ms"
+      - id: F5.rest_unaffected
+        points: 3
+        rule: "error rate of reads + small_upload + album_create started in the fault window
+               ≤ 0.1%"
+      - id: F5.recovery
+        points: 2
+        rule: "recovery_time ≤ 10 s"
+    # The audit (accepted_uploads_final, nothing_in_flight) covers "no PENDING rows without a
+    # message".
+
+  F6:
+    name: Kill worker mid-processing
+    category: fault_tolerance
+    requires_async_path: true      # N/A under photos.routing=sync-only
+    load: "standard mix at 0.50 × reference_rps"
+    fault:
+      local: "SIGKILL the worker container while ≥ 1 message is in flight (received, not
+              deleted); restart it 30 s later"
+      aws: "ECS StopTask on a worker task while ≥ 1 message is in flight"
+      t_fault_start: "kill issued"
+      t_fault_stop: "worker restarted (local) / replacement task running (aws)"
+    criteria:
+      - id: F6.api_unaffected
+        points: 3
+        rule: "error rate of requests started in [t_fault_start, t_fault_stop + 60 s] ≤ 0.1%"
+      - id: F6.all_complete
+        points: 4
+        rule: "every photo that got 202 in [t_fault_start - 30 s, t_fault_start + 30 s] is
+               COMPLETED at audit time (valid images; FAILED does not count)"
+      - id: F6.redelivery_time
+        points: 3
+        rule: "p99 of (time COMPLETED - time of the 202) for those photos ≤ 180 s
+               (visibility timeout 120 s + 60 s)"
+    # The audit (no_duplicates) covers "no duplicates".
+
+  F7:
+    name: 5x traffic spike for 30 s
+    category: fault_tolerance
+    load: "standard mix at 0.50 × reference_rps; during the fault 2.50 × reference_rps
+           (5x the base rate)"
+    fault:
+      local: "load driver raises the arrival rate to 2.50 × reference_rps for 30 s"
+      aws: "same"
+      duration_seconds: 30
+    scoring_note: >
+      In F7 a 503 WITH a Retry-After header is the expected load-shedding response and is
+      counted as "shed", not as an error, during the spike window. Everything else that is an
+      error by definitions.error (other 5xx, a 503 without Retry-After, timeouts, connection
+      failures) is a "non-shed error". Outside the spike window, shed responses are ordinary
+      errors.
+    criteria:
+      - id: F7.no_unshed_errors
+        points: 4
+        rule: "non-shed error rate of requests started in [t_fault_start, t_fault_stop) ≤ 1%"
+      - id: F7.shedding_is_fast
+        points: 2
+        rule: "p99 latency of shed responses (503 + Retry-After) in the spike window ≤ 250 ms;
+               no shed responses at all also passes"
+      - id: F7.no_crash
+        points: 2
+        rule: "zero api container exits or restarts (local: Docker events; aws: ECS task stops)
+               between t_fault_start and the end of the post-fault window"
+      - id: F7.recovery
+        points: 2
+        rule: "recovery_time ≤ 10 s (shed responses count as errors here)"
+
+  F8:
+    name: Bad input flood
+    category: fault_tolerance
+    load: "standard mix at 0.50 × reference_rps (measured), plus a bad-input flood (scored
+           separately)"
+    fault:
+      duration_seconds: 60
+      flood_rps: "0.25 × reference_rps, of which oversized_file is capped at 1 rps"
+      # Equal shares of the following fixed cases, cycled in order:
+      flood_cases:
+        - malformed_json            # POST /albums, body '{"title":'
+        - missing_fields            # POST /albums, '{}'
+        - wrong_json_types          # POST /albums, year "1999" / title 123
+        - wrong_content_type        # POST /albums as text/plain; photos as application/json
+        - empty_image               # 0-byte image part
+        - not_an_image              # text bytes declared image/png
+        - missing_image_part        # multipart without "image"
+        - oversized_file            # 26 MiB + 1 B image part
+        - unknown_album_ids         # GET/PUT/DELETE/upload on ids that do not exist
+        - unknown_photo_ids         # GET a photo id that does not exist in the album
+        - non_numeric_ids           # GET /albums/abc, ?size=lots
+        - unsupported_method        # PATCH /albums/{id}
+    criteria:
+      - id: F8.always_4xx
+        points: 5
+        rule: "every flood request gets a 4xx response: zero 5xx, zero timeouts, zero
+               connection failures among flood requests"
+      - id: F8.mix_unaffected
+        points: 3
+        rule: "error rate of standard-mix requests started during the flood ≤ 0.1%"
+      - id: F8.reads_unaffected
+        points: 2
+        rule: "standard-mix reads p99 during the flood < slos.<target>.album_get_p99_ms"
+    # The exact 4xx status per case is recorded in the report, not scored.
+
+  F9:
+    name: Slow clients trickling uploads at 1 KB/s
+    category: fault_tolerance
+    load: "standard mix at 0.50 × reference_rps (measured), plus slow clients (scored
+           separately)"
+    fault:
+      duration_seconds: 120
+      slow_clients: "50 concurrent connections through the load balancer, each sending a valid
+                     100 KiB PNG upload at 1 KiB/s (would take 100 s); a new one starts whenever
+                     one ends, until t_fault_stop"
+    criteria:
+      - id: F9.mix_unaffected
+        points: 4
+        rule: "error rate of standard-mix requests started in [t_fault_start, t_fault_stop)
+               ≤ 0.1%"
+      - id: F9.latency_unaffected
+        points: 3
+        rule: "in [t_fault_start, t_fault_stop): reads p99 < slos.<target>.album_get_p99_ms AND
+               small_upload p99 < slos.<target>.small_upload_p99_ms"
+      - id: F9.threads_reclaimed
+        points: 3
+        rule: "every slow upload is ended by the server (response received or connection closed
+               by the server) within 60 s of its first byte; measured by the slow client"
+
+# --------------------------------------------------------------------------------------------
+# Totals
+# --------------------------------------------------------------------------------------------
+totals:
+  full: 130          # T1 20 + L1 20 + F1..F9 9 x 10
+  sync_only: 110     # F5 and F6 N/A (photos.routing=sync-only)
+  report_as: "score / applicable total, and as a percentage; N/A scenarios listed as N/A"
