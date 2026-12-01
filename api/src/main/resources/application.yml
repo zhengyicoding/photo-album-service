@@ -2,6 +2,10 @@
 spring:
   application:
     name: album-api
+  lifecycle:
+    # Graceful shutdown (SPEC §4.6): on SIGTERM stop accepting, drain in-flight requests for up
+    # to 20 s, then exit. ECS deploys and chaos kills rely on this.
+    timeout-per-shutdown-phase: 20s
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
@@ -35,6 +39,9 @@ spring:
 server:
   shutdown: graceful
   tomcat:
+    # Max time to wait for the request line and headers after connecting (and between reads),
+    # so idle or stalled clients don't hold a connection forever.
+    connection-timeout: 10s
     # Read (and discard) oversized bodies up to this size so the client gets a 413 problem
     # instead of a connection reset.
     max-swallow-size: ${PHOTO_MAX_REQUEST_SIZE:26MB}

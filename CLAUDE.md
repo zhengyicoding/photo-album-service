@@ -16,5 +16,6 @@ Always follow SPEC.md. One milestone at a time. Use ./gradlew for everything.
 ## Local environment
 - `docker compose up -d --wait` from the repo root starts Postgres 16 (host port 5433) and LocalStack 4.14 (port 4566; bucket, queue, and DLQ are created by `docker/localstack/init-aws.sh`).
 - `./gradlew :api:bootRun` uses the `local` profile by default. Health: `/actuator/health`, `/actuator/health/readiness` (DB only), `/actuator/health/{db,s3,sqs}`.
+- `docker compose --profile app up -d --build --wait` also builds and runs 2 api replicas behind nginx on :8080 (stop bootRun first; same port). `docker/smoke.sh` checks it end to end.
 - Integration tests start the same containers via Testcontainers (`api/src/test/.../TestInfrastructure.java`), so Docker must be running.
 - LocalStack is pinned to 4.14 because newer images need an auth token. Don't bump it without asking.
