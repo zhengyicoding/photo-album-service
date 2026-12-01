@@ -13,4 +13,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "album-store"
 
-include("common", "api", "worker", "load-tests")
+include("common", "api", "worker", "load-tests", "chaos-bench")
