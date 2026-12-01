@@ -1,5 +1,6 @@
 package com.example.album.config;
 
+import java.net.URI;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,6 +15,8 @@ import software.amazon.awssdk.http.SdkHttpClient;
 import software.amazon.awssdk.http.apache5.Apache5HttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.S3Configuration;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.sqs.SqsClient;
 
 /**
@@ -38,6 +41,25 @@ public class AwsClientConfig {
     applyCommon(builder, props);
     // LocalStack serves buckets on a path (http://host:4566/bucket), not as virtual hosts.
     builder.forcePathStyle(props.usesEndpointOverride());
+    return builder.build();
+  }
+
+  /** Presigning is local computation (no network call), so it needs no timeouts or retries. */
+  @Bean(destroyMethod = "close")
+  S3Presigner s3Presigner(AwsProperties props) {
+    var builder =
+        S3Presigner.builder()
+            .region(Region.of(props.region()))
+            .credentialsProvider(credentials(props))
+            .serviceConfiguration(
+                S3Configuration.builder()
+                    .pathStyleAccessEnabled(props.usesEndpointOverride())
+                    .build());
+    URI endpoint =
+        props.s3().publicEndpoint() != null ? props.s3().publicEndpoint() : props.endpoint();
+    if (endpoint != null) {
+      builder.endpointOverride(endpoint);
+    }
     return builder.build();
   }
 

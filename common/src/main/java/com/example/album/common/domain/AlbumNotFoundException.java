@@ -1,4 +1,4 @@
-package com.example.album.web;
+package com.example.album.common.domain;
 
 /** No album with the requested id. Mapped to 404. */
 public class AlbumNotFoundException extends RuntimeException {

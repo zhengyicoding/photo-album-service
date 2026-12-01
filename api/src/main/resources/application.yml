@@ -24,8 +24,20 @@ spring:
         socketTimeout: ${DB_SOCKET_TIMEOUT_SECONDS:30}
         ApplicationName: album-api
 
+  servlet:
+    multipart:
+      # M3 uploads everything synchronously; M5 adds the async path for large files.
+      max-file-size: ${PHOTO_MAX_SIZE:25MB}
+      max-request-size: ${PHOTO_MAX_REQUEST_SIZE:26MB}
+      # Parts up to 1 MB stay in memory (hot path); larger ones spool to a temp file.
+      file-size-threshold: 1MB
+
 server:
   shutdown: graceful
+  tomcat:
+    # Read (and discard) oversized bodies up to this size so the client gets a 413 problem
+    # instead of a connection reset.
+    max-swallow-size: ${PHOTO_MAX_REQUEST_SIZE:26MB}
 
 logging:
   structured:
