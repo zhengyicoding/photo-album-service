@@ -27,7 +27,27 @@ Parts up to 1 MB stay in memory, and larger ones spool to a temp file. The body 
 S3 errors (after SDK timeouts and retries) become `503 STORAGE_UNAVAILABLE`. DB connection failures, pool timeouts, and query timeouts become `503 DATABASE_UNAVAILABLE`. Both carry `Retry-After: 1`. This keeps overload and outages distinguishable from bugs (500) in load tests and chaos runs.
 
 ### Presigned URLs
-GET URLs are presigned locally (no S3 call) with a 15-minute TTL. `album.aws.s3.public-endpoint` overrides the host in presigned URLs for when clients reach S3 by a different address than the api does (e.g. LocalStack inside docker compose in M6a).
+A presigned GET URL is computed locally by `S3Presigner`, with no call to S3. The URL carries a SigV4 signature over the method, the object path, the expiry (15-minute TTL), and the **`Host` header**. A URL is therefore only valid at the exact host it was signed for. That's why the api uses two different S3 endpoints:
+
+| Setting | Used by | docker compose (`--profile app`) | `bootRun` / Testcontainers | AWS |
+|---|---|---|---|---|
+| `album.aws.endpoint` (`ALBUM_AWS_ENDPOINT`) | `S3Client`: the api's own PutObject, DeleteObject, HeadBucket calls | `http://localstack:4566` (compose DNS name, reachable only inside the compose network) | `http://localhost:4566` / the container's mapped port | unset: the SDK's regional endpoint |
+| `album.aws.s3.public-endpoint` (`ALBUM_AWS_S3_PUBLICENDPOINT`) | `S3Presigner`: the host signed into GET URLs that clients download from | `http://localhost:4566` (what the host machine can reach) | unset (falls back to `endpoint`, already client-reachable) | unset |
+
+Inside compose, the api uploads to `localstack:4566`, but it signs download URLs for `localhost:4566`, because that's the address the client on the host will request. Both addresses reach the same LocalStack bucket. If the presigner used `localstack:4566`, the URL would fail to resolve on the host. Rewriting the host afterwards would break the signature and return 403.
+
+LocalStack skips presigned-URL signature checks by default, so it would accept any URL. Compose and Testcontainers set `S3_SKIP_SIGNATURE_VALIDATION=0` to enforce them the way AWS does. With that on:
+- a correctly signed URL returns 200
+- a tampered signature returns 403
+- the same URL fetched as `127.0.0.1:4566` or `localstack:4566` instead of `localhost:4566` returns 403
+
+Path-style URLs (`host/bucket/key`) are used whenever an endpoint override is set, because LocalStack doesn't serve virtual-hosted buckets on `localhost`.
+
+**On AWS this changes** (M8):
+- **Endpoints:** neither override is set. `S3Client` and `S3Presigner` both use the SDK's regional endpoint, and URLs are virtual-hosted (`https://<bucket>.s3.<region>.amazonaws.com/<key>?X-Amz-...`). The api reaches S3 privately through the VPC gateway endpoint, while clients download over the public internet. Both resolve to the same S3 hostname, so one signature works for both.
+- **Credentials:** they come from the ECS task role and are temporary, so URLs include `X-Amz-Security-Token`. A URL stops working when the TTL or the role session expires, whichever comes first. The SDK refreshes the session a few minutes before expiry, so a URL minted just before a refresh can live slightly less than 15 minutes.
+- **Access:** the bucket blocks all public access. Downloads work only because the URL is signed by a principal that has `s3:GetObject` on `photos/*`. The task role's least-privilege policy must include it.
+- **A CDN in front would change this again.** CloudFront signed URLs are a different scheme, but CDNs are a non-goal (SPEC §7).
 
 ### Containers and local load balancing (M6a)
 One multi-stage `docker/Dockerfile` (`--build-arg MODULE=api|worker`):
@@ -41,7 +61,17 @@ One multi-stage `docker/Dockerfile` (`--build-arg MODULE=api|worker`):
 - POSTs are never retried once any bytes have been sent.
 - Request bodies stream straight through (`proxy_request_buffering off`), matching the ALB rather than hiding slow clients behind an nginx buffer.
 
-On SIGTERM, Spring stops accepting connections and drains in-flight requests for up to 20 s (`stop_grace_period: 25s` in compose). In an informal local probe at about 850 req/s, a graceful stop of one replica produced 0 errors. A SIGKILL produced 2 errors, both in-flight requests that got a 502. The real numbers will come from chaos scenario F1 in M7b.
+**Shutdown timing.** On SIGTERM, Spring runs its shutdown phases in order. These are the four phases observed with lifecycle TRACE logging:
+1. `webServerGracefulShutdown`: stops accepting connections, then waits for in-flight requests, bounded by `spring.lifecycle.timeout-per-shutdown-phase: 20s`. This is the only phase that waits on requests.
+2. `webServerStartStop`: stops Tomcat.
+3. `applicationTaskExecutor`: stops the task executor.
+4. `springBootLoggingLifecycle`: stops logging.
+
+After the phases, the context closes Hikari and the SDK clients. Phases 2–4 and the context close take milliseconds (an idle stop took 0.2 s in total), so the worst case is about 20 s plus 1 s. Compose sets `stop_grace_period: 30s`, which leaves about 10 s of margin before Docker sends SIGKILL.
+
+`docker/shutdown-drain-test.sh` proves it. A ~1.5 MB upload throttled to 150 KB/s goes straight to `api-1`. `docker compose stop api-1` is issued 3 s into the upload and blocks about 7 s until the upload finishes with **201**. The photo is then COMPLETED with the right size. As a negative control, `STOP_TIMEOUT=2` makes Docker SIGKILL mid-upload, and the script fails.
+
+In an informal local probe at about 850 req/s, a graceful stop of one replica produced 0 errors. A SIGKILL produced 2 errors, both in-flight requests that got a 502. The real numbers will come from chaos scenario F1 in M7b.
 
 ### Errors
 All errors are RFC 7807 `application/problem+json` with a stable `code` property (`VALIDATION_FAILED` with per-field `errors`, `MALFORMED_BODY`, `ALBUM_NOT_FOUND`, `ALBUM_HAS_PHOTOS`, `UNSUPPORTED_MEDIA_TYPE`, …). Parser messages and stack traces are never returned; unexpected errors are logged and return a generic 500.
