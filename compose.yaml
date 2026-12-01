@@ -1,0 +1,5 @@
+# Lets `docker compose up` work from the repo root.
+name: album-store
+
+include:
+  - docker/docker-compose.yml
