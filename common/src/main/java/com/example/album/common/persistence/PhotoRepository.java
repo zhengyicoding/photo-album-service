@@ -4,6 +4,8 @@ import com.example.album.common.domain.Photo;
 import com.example.album.common.domain.PhotoStatus;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -61,6 +63,71 @@ public class PhotoRepository {
       throw new IllegalStateException("INSERT ... RETURNING produced no row");
     }
     return photo;
+  }
+
+  /**
+   * PENDING → COMPLETED, only if the row is still PENDING (the sweeper may have failed it).
+   *
+   * @return the updated photo, or empty if the row was no longer PENDING
+   */
+  public Optional<Photo> markCompleted(long id) {
+    return jdbc
+        .query(
+            "UPDATE photo SET status = 'COMPLETED', updated_at = now()"
+                + " WHERE id = ? AND status = 'PENDING' RETURNING "
+                + COLUMNS,
+            ROW_MAPPER,
+            id)
+        .stream()
+        .findFirst();
+  }
+
+  /** PENDING rows not updated for at least {@code olderThan}, oldest first. Takes no locks. */
+  public List<Photo> findStalePending(Duration olderThan, int limit) {
+    return jdbc.query(
+        "SELECT "
+            + COLUMNS
+            + " FROM photo WHERE status = 'PENDING'"
+            + " AND updated_at < now() - make_interval(secs => ?)"
+            + " ORDER BY updated_at LIMIT ?",
+        ROW_MAPPER,
+        olderThan.toMillis() / 1000.0,
+        limit);
+  }
+
+  /** EXPIRING rows (any age): claimed by a sweep whose cleanup has not finished yet. */
+  public List<Photo> findExpiring(int limit) {
+    return jdbc.query(
+        "SELECT " + COLUMNS + " FROM photo WHERE status = 'EXPIRING' ORDER BY updated_at LIMIT ?",
+        ROW_MAPPER,
+        limit);
+  }
+
+  /**
+   * PENDING → EXPIRING, only if still PENDING. Atomic against {@link #markCompleted}: Postgres
+   * serializes the two conditional UPDATEs on the row lock, so exactly one of them wins.
+   *
+   * @return true if this call claimed the row
+   */
+  public boolean claimForExpiry(long id) {
+    return jdbc.update(
+            "UPDATE photo SET status = 'EXPIRING', updated_at = now()"
+                + " WHERE id = ? AND status = 'PENDING'",
+            id)
+        == 1;
+  }
+
+  /**
+   * EXPIRING → FAILED. Call only after the final object has been deleted.
+   *
+   * @return true if this call moved the row
+   */
+  public boolean markFailed(long id) {
+    return jdbc.update(
+            "UPDATE photo SET status = 'FAILED', updated_at = now()"
+                + " WHERE id = ? AND status = 'EXPIRING'",
+            id)
+        == 1;
   }
 
   /** Finds a photo by id, scoped to its album so ids from other albums are not visible. */

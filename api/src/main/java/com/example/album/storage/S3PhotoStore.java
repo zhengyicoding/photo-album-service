@@ -44,16 +44,39 @@ public class S3PhotoStore {
     }
   }
 
+  /** Server-side copy within the bucket (CopyObject); the bytes never pass through the api. */
+  public void copy(String sourceKey, String destinationKey) {
+    try {
+      s3.copyObject(
+          b ->
+              b.sourceBucket(bucket)
+                  .sourceKey(sourceKey)
+                  .destinationBucket(bucket)
+                  .destinationKey(destinationKey));
+    } catch (SdkException e) {
+      throw new StorageUnavailableException(
+          "S3 copy failed " + sourceKey + " -> " + destinationKey, e);
+    }
+  }
+
+  /** Deletes {@code key}; deleting a missing key succeeds. */
+  public void delete(String key) {
+    try {
+      s3.deleteObject(b -> b.bucket(bucket).key(key));
+    } catch (SdkException e) {
+      throw new StorageUnavailableException("S3 delete failed for " + key, e);
+    }
+  }
+
   /**
-   * Best-effort delete used to undo a put whose DB insert failed. Failures are logged, not thrown:
-   * the caller is already handling an error, and the chaos auditor's orphan check catches
-   * leftovers.
+   * Delete that logs instead of throwing, for cleanup that is allowed to fail (a leftover staging
+   * object is removed by the bucket lifecycle rule).
    */
   public void deleteQuietly(String key) {
     try {
       s3.deleteObject(b -> b.bucket(bucket).key(key));
     } catch (SdkException e) {
-      log.warn("Could not delete orphaned object {}; it will be reported as an orphan", key, e);
+      log.warn("Could not delete {}; leaving it to the lifecycle rule", key, e);
     }
   }
 

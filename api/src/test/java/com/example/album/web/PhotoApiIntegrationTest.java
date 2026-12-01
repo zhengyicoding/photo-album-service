@@ -96,6 +96,11 @@ class PhotoApiIntegrationTest {
 
     // The object is at the final key with exactly the uploaded bytes.
     assertThat(s3Object("photos/" + albumId + "/" + photoId)).isEqualTo(content);
+    // The staging copy was cleaned up.
+    assertThat(
+            s3.listObjectsV2(b -> b.bucket(TestInfrastructure.BUCKET).prefix("staging/"))
+                .keyCount())
+        .isZero();
 
     // Metadata reflects the upload.
     Response meta = http.get("/albums/" + albumId + "/photos/" + photoId);
