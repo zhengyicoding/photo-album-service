@@ -13,6 +13,7 @@ COPY common/build.gradle.kts common/
 COPY api/build.gradle.kts api/
 COPY worker/build.gradle.kts worker/
 COPY load-tests/build.gradle.kts load-tests/
+COPY chaos-bench/build.gradle.kts chaos-bench/
 RUN --mount=type=cache,target=/root/.gradle ./gradlew --no-daemon -q :${MODULE}:dependencies > /dev/null
 COPY common common
 COPY ${MODULE} ${MODULE}

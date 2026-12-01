@@ -7,6 +7,16 @@ google-java-format = "1.36.0" # 1.37.0 fails under Spotless 8.12 (InvocationTarg
 awssdk = "2.59.14"
 testcontainers = "2.0.5"
 gatling-plugin = "3.16.1"
+# chaos-bench pins its own versions (no Spring Boot BOM there): the Boot BOM would downgrade
+# Gatling's jackson-databind 2.23 to 2.21.
+gatling = "3.16.1"
+jackson2 = "2.23.0"
+toxiproxy-java = "2.1.11"
+snakeyaml = "2.6"
+postgresql = "42.7.14"
+flyway = "12.4.0"
+junit = "6.0.3"
+assertj = "3.27.7"
 
 [libraries]
 spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
@@ -21,7 +31,20 @@ testcontainers-bom = { module = "org.testcontainers:testcontainers-bom", version
 testcontainers-junit-jupiter = { module = "org.testcontainers:testcontainers-junit-jupiter" }
 testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
 testcontainers-localstack = { module = "org.testcontainers:testcontainers-localstack" }
-snakeyaml = { module = "org.yaml:snakeyaml" }
+snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml" }
+gatling-app = { module = "io.gatling:gatling-app", version.ref = "gatling" }
+gatling-core-java = { module = "io.gatling:gatling-core-java", version.ref = "gatling" }
+gatling-http-java = { module = "io.gatling:gatling-http-java", version.ref = "gatling" }
+gatling-charts = { module = "io.gatling.highcharts:gatling-charts-highcharts", version.ref = "gatling" }
+jackson2-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson2" }
+toxiproxy-java = { module = "eu.rekawek.toxiproxy:toxiproxy-java", version.ref = "toxiproxy-java" }
+postgresql-pinned = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
+flyway-core-pinned = { module = "org.flywaydb:flyway-core", version.ref = "flyway" }
+flyway-postgresql-pinned = { module = "org.flywaydb:flyway-database-postgresql", version.ref = "flyway" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+assertj-core = { module = "org.assertj:assertj-core", version.ref = "assertj" }
+testcontainers-toxiproxy = { module = "org.testcontainers:testcontainers-toxiproxy" }
 spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
 spring-boot-starter-jdbc = { module = "org.springframework.boot:spring-boot-starter-jdbc" }
 spring-boot-starter-flyway = { module = "org.springframework.boot:spring-boot-starter-flyway" }
@@ -34,6 +57,7 @@ awssdk-s3 = { module = "software.amazon.awssdk:s3" }
 awssdk-sqs = { module = "software.amazon.awssdk:sqs" }
 awssdk-apache5-client = { module = "software.amazon.awssdk:apache5-client" }
 errorprone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "errorprone" }
+errorprone-annotations = { module = "com.google.errorprone:error_prone_annotations", version.ref = "errorprone" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 
 # Plugin artifacts used by build-logic convention plugins

@@ -1,0 +1,38 @@
+# Chaos-bench override: puts Toxiproxy between the api replicas and their dependencies, so the
+# harness can cut or slow them (chaos-bench/rubric.yaml F2-F4).
+#   docker compose -f compose.yaml -f docker/docker-compose.chaos.yml --profile app up -d --build --wait
+#
+# Proxies (docker/toxiproxy/toxiproxy.json):
+#   postgres  :15432 -> postgres:5432
+#   s3        :14566 -> localstack:4566   (the app's single AWS endpoint, so SQS also uses it today)
+# For F5 (M5): add an "sqs" proxy with the same LocalStack upstream and give the app a separate SQS
+# endpoint pointing at it, so S3 and SQS can be cut independently.
+services:
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.13.0
+    profiles: [app]
+    command: ["-host=0.0.0.0", "-config=/config/toxiproxy.json"]
+    ports:
+      - "8474:8474"   # control API, used by the harness
+    volumes:
+      # Relative to the project directory (repo root): the first -f file sets it.
+      - ./docker/toxiproxy/toxiproxy.json:/config/toxiproxy.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+
+  api-1: &chaos-api
+    depends_on:
+      toxiproxy:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://toxiproxy:15432/album
+      ALBUM_AWS_ENDPOINT: http://toxiproxy:14566
+
+  api-2: *chaos-api
