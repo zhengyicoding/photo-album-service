@@ -16,6 +16,8 @@ import org.jspecify.annotations.Nullable;
  * @param scoredWindow L1 only: [from, to) of the scored window
  * @param containerExits F7 only: api container exits/restarts observed (ContainerWatch)
  * @param notRun true if the pre-scenario health probe failed and the scenario never ran
+ * @param quiesce run isolation after the run (null if not measured)
+ * @param notes harness events worth reporting (e.g. a stack reset before the run)
  */
 public record RunData(
     String scenario,
@@ -28,7 +30,29 @@ public record RunData(
     @Nullable AuditResult audit,
     HealthProbe.@Nullable Result healthBefore,
     HealthProbe.@Nullable Result healthAfter,
-    boolean notRun) {
+    boolean notRun,
+    com.example.album.chaos.quiesce.Quiescer.@Nullable Result quiesce,
+    List<String> notes) {
+
+  /** Same run with a note added. */
+  public RunData withNote(String note) {
+    List<String> n = new java.util.ArrayList<>(notes);
+    n.add(note);
+    return new RunData(
+        scenario,
+        rows,
+        slowClients,
+        events,
+        steps,
+        scoredWindow,
+        containerExits,
+        audit,
+        healthBefore,
+        healthAfter,
+        notRun,
+        quiesce,
+        List.copyOf(n));
+  }
 
   /** [fromMs, toMs). */
   public record Window(long fromMs, long toMs) {}

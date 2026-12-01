@@ -53,6 +53,17 @@ public final class ReportWriter {
           }
         });
     json.put("latency", latency);
+    Map<String, Object> isolation = new LinkedHashMap<>();
+    runs.forEach(
+        (id, rs) -> {
+          for (int i = 0; i < rs.size(); i++) {
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("quiesce", rs.get(i).quiesce());
+            entry.put("notes", rs.get(i).notes());
+            isolation.put(id + "-run" + i, entry);
+          }
+        });
+    json.put("isolation", isolation);
     try {
       Files.createDirectories(dir);
       NdjsonLog.json()
@@ -211,6 +222,14 @@ public final class ReportWriter {
             .append(", after ")
             .append(health(d.healthAfter()))
             .append("\n\n");
+        md.append("Quiesce, run ")
+            .append(i)
+            .append(": ")
+            .append(quiesce(d.quiesce()))
+            .append("\n\n");
+        for (String note : d.notes()) {
+          md.append("Note, run ").append(i).append(": ").append(note).append("\n\n");
+        }
         md.append(latencyTable(LatencySummary.of(d)));
       }
     }
@@ -248,6 +267,17 @@ public final class ReportWriter {
     return unit.equals("ratio")
         ? String.format(Locale.ROOT, "%.3f%%", v * 100)
         : fmt(v) + " " + unit;
+  }
+
+  private static String quiesce(
+      com.example.album.chaos.quiesce.Quiescer.@org.jspecify.annotations.Nullable Result q) {
+    if (q == null) {
+      return "n/a";
+    }
+    return q.quiesced()
+        ? String.format(
+            Locale.ROOT, "quiesced in %.1f s (%d polls)", q.millis() / 1000.0, q.polls())
+        : "**FINDING:** " + q.finding();
   }
 
   private static String health(
