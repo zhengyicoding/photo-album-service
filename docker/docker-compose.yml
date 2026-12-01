@@ -1,0 +1,52 @@
+# Local dependencies for the album store: PostgreSQL 16 + LocalStack (S3, SQS).
+# Run from the repo root: `docker compose up -d` (root compose.yaml includes this file).
+name: album-store
+
+services:
+  postgres:
+    image: postgres:16.16
+    environment:
+      POSTGRES_DB: album
+      POSTGRES_USER: album
+      POSTGRES_PASSWORD: album
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=all
+      - -c
+      - max_connections=200
+    ports:
+      # 5433 on the host so a locally installed Postgres on 5432 doesn't collide.
+      - "${POSTGRES_HOST_PORT:-5433}:5432"
+    volumes:
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U album -d album"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  localstack:
+    # Pinned: LocalStack 2026.x images require LOCALSTACK_AUTH_TOKEN; 4.14 is the last token-free release.
+    image: localstack/localstack:4.14
+    environment:
+      SERVICES: s3,sqs
+      AWS_DEFAULT_REGION: us-east-1
+      PHOTOS_BUCKET: album-photos
+      UPLOAD_QUEUE_NAME: photo-uploads
+    ports:
+      - "${LOCALSTACK_HOST_PORT:-4566}:4566"
+    volumes:
+      - ./localstack/init-aws.sh:/etc/localstack/init/ready.d/init-aws.sh:ro
+    healthcheck:
+      # Healthy only once the ready.d init script (bucket + queues) has finished.
+      test: ["CMD-SHELL", "curl -sf localhost:4566/_localstack/init/ready | grep -q '\"completed\": true'"]
+      interval: 2s
+      timeout: 2s
+      retries: 60
+
+volumes:
+  postgres-data:

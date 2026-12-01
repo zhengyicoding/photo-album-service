@@ -1,0 +1,23 @@
+# Local development against `docker compose up` (Postgres on 5433, LocalStack on 4566).
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:${POSTGRES_HOST_PORT:5433}/album
+    username: album
+    password: album
+    hikari:
+      leak-detection-threshold: 10000
+
+album:
+  aws:
+    endpoint: http://localhost:${LOCALSTACK_HOST_PORT:4566}
+    access-key-id: test
+    secret-access-key: test
+    s3:
+      bucket: album-photos
+    sqs:
+      upload-queue-name: photo-uploads
+
+management:
+  endpoint:
+    health:
+      show-details: always

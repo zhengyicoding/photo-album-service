@@ -18,6 +18,15 @@ spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-star
 spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }
 awssdk-bom = { module = "software.amazon.awssdk:bom", version.ref = "awssdk" }
 testcontainers-bom = { module = "org.testcontainers:testcontainers-bom", version.ref = "testcontainers" }
+testcontainers-junit-jupiter = { module = "org.testcontainers:testcontainers-junit-jupiter" }
+testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
+testcontainers-localstack = { module = "org.testcontainers:testcontainers-localstack" }
+spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
+spring-boot-starter-jdbc = { module = "org.springframework.boot:spring-boot-starter-jdbc" }
+postgresql = { module = "org.postgresql:postgresql" }
+awssdk-s3 = { module = "software.amazon.awssdk:s3" }
+awssdk-sqs = { module = "software.amazon.awssdk:sqs" }
+awssdk-apache5-client = { module = "software.amazon.awssdk:apache5-client" }
 errorprone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "errorprone" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 
