@@ -21,3 +21,11 @@ management:
   endpoint:
     health:
       show-details: always
+
+# Human-readable logs locally, with the request id.
+logging:
+  structured:
+    format:
+      console: ${LOG_FORMAT:}
+  pattern:
+    level: "%5p [%X{requestId:-}]"

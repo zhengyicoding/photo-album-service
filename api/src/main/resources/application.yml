@@ -27,6 +27,12 @@ spring:
 server:
   shutdown: graceful
 
+logging:
+  structured:
+    # JSON logs (Elastic Common Schema); MDC keys such as requestId become fields.
+    format:
+      console: ${LOG_FORMAT:ecs}
+
 album:
   aws:
     region: ${AWS_REGION:us-east-1}

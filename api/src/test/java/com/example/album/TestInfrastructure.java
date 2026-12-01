@@ -19,8 +19,8 @@ import org.testcontainers.utility.MountableFile;
 @TestConfiguration(proxyBeanMethods = false)
 public class TestInfrastructure {
 
-  static final String BUCKET = "album-photos";
-  static final String UPLOAD_QUEUE = "photo-uploads";
+  public static final String BUCKET = "album-photos";
+  public static final String UPLOAD_QUEUE = "photo-uploads";
 
   @Bean
   @ServiceConnection
