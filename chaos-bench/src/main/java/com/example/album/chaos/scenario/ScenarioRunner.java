@@ -53,6 +53,8 @@ public final class ScenarioRunner {
   private final ToxiproxyClient toxiproxy;
   private final List<Long> albums;
   private final List<RequestRecord> seedRows;
+  private final com.example.album.chaos.audit.UploadLedger ledger =
+      new com.example.album.chaos.audit.UploadLedger(System.currentTimeMillis());
 
   public ScenarioRunner(
       Rubric rubric,
@@ -320,12 +322,13 @@ public final class ScenarioRunner {
     sleepUntil(auditAt);
     List<RequestRecord> audited = new ArrayList<>(seedRows);
     audited.addAll(rows);
-    long runStart =
-        rows.stream().mapToLong(RequestRecord::startMs).min().orElse(System.currentTimeMillis());
+    ledger.add(rows, slow.size());
     AuditResult audit;
     try (Auditor auditor = new Auditor(Auditor.Target.localCompose())) {
-      // F9 slow-client uploads that ran to completion legitimately create photo rows.
-      audit = auditor.audit(audited, runStart, slow.size());
+      // The ledger spans every run of this invocation: a request whose client timed out can still
+      // create its row after the next run has started (seen in calibration 20261201T220550Z).
+      // Slow-client uploads that complete also create rows; the ledger counts them.
+      audit = auditor.audit(audited, ledger);
     }
     Out.info(
         "%s: audit %s", id, audit.invalid() ? "INVALID" : audit.passed() ? "passed" : "FAILED");

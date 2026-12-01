@@ -101,7 +101,9 @@ public final class ChaosBench {
         new com.example.album.chaos.audit.Auditor(
             com.example.album.chaos.audit.Auditor.Target.localCompose())) {
       com.example.album.chaos.audit.AuditResult state =
-          preflight.audit(List.of(), System.currentTimeMillis());
+          preflight.audit(
+              List.of(),
+              new com.example.album.chaos.audit.UploadLedger(System.currentTimeMillis()));
       if (!state.passed()) {
         throw new IllegalStateException(
             "Stack state is inconsistent before any load ("
