@@ -33,6 +33,8 @@ public class TestInfrastructure {
   LocalStackContainer localStack() {
     return new LocalStackContainer(DockerImageName.parse("localstack/localstack:4.14"))
         .withServices("s3", "sqs")
+        // Enforce SigV4 on presigned URLs (LocalStack skips it by default), as AWS does.
+        .withEnv("S3_SKIP_SIGNATURE_VALIDATION", "0")
         .withEnv("PHOTOS_BUCKET", BUCKET)
         .withEnv("UPLOAD_QUEUE_NAME", UPLOAD_QUEUE)
         .withCopyFileToContainer(
