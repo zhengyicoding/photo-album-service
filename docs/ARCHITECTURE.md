@@ -57,6 +57,8 @@ EXPIRING exists so a row can never fall back to PENDING after its object is dele
 
 `PhotoUploadFailureIntegrationTest` covers each row above against Postgres and LocalStack.
 
+An upload that loses a race with an album delete gets 404: its INSERT fails on `photo_album_id_fkey`, which `PhotoRepository` maps and no other integrity error. It may leave `staging/<photoId>` behind; that's expected, since the auditor ignores `staging/` and the lifecycle rule removes it (forced in `AlbumDeleteUploadRaceIntegrationTest`).
+
 **Cost: a deliberate correctness cost, with no flag.** A sync upload makes 3 S3 calls (PUT staging, COPY, DELETE staging) instead of 1, and 3 DB round trips (reserve, insert, update) instead of 2. This is the baseline that M4, M5 and the M7b rubric measure against. M4's hi-lo allocator removes the reserve round trip.
 
 **Scope.** The sweeper treats every PENDING row as a sync upload. M5's async uploads must be excluded (a marker column) or given their own, much longer timeout.

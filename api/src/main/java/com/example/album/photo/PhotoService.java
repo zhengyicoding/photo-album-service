@@ -12,7 +12,6 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.net.URI;
 import org.jspecify.annotations.Nullable;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -65,12 +64,10 @@ public class PhotoService {
       throw new UncheckedIOException("Could not read uploaded image", e);
     }
 
-    try {
-      photos.insert(
-          photoId, albumId, finalKey, image.getSize(), type.mimeType(), PhotoStatus.PENDING);
-    } catch (DataIntegrityViolationException e) {
-      throw new AlbumNotFoundException(albumId); // album deleted mid-upload; no row was written
-    }
+    // Throws AlbumNotFoundException (404) if the album was deleted since the check above; the
+    // staging object is then left for the lifecycle rule.
+    photos.insert(
+        photoId, albumId, finalKey, image.getSize(), type.mimeType(), PhotoStatus.PENDING);
 
     store.copy(stagingKey, finalKey);
     Photo photo =

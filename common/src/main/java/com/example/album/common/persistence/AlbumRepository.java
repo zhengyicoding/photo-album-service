@@ -112,7 +112,13 @@ public class AlbumRepository {
               try {
                 jdbc.update("DELETE FROM album WHERE id = ?", id);
               } catch (DataIntegrityViolationException e) {
-                throw new AlbumInUseException(id, e); // defensive; the lock should prevent it
+                // Unreachable while we hold FOR UPDATE (a new photo INSERT's FK check would wait
+                // on it), but if a photo row ever slips in, it is a 409, not a 500. Only this FK.
+                if (ConstraintViolations.isForeignKeyViolation(
+                    e, ConstraintViolations.PHOTO_ALBUM_FK)) {
+                  throw new AlbumInUseException(id, e);
+                }
+                throw e;
               }
               return true;
             });

@@ -252,6 +252,8 @@ So a text file sent to an unknown album gets `415`, not `404`.
 | 503 | `DATABASE_UNAVAILABLE` | DB unreachable, pool exhausted, or query timed out (`Retry-After: 1`) |
 | 503 | `UPLOAD_EXPIRED` | The upload stalled long enough that the server abandoned it (`Retry-After: 1`) |
 
+An upload that loses a race with `DELETE /albums/{albumId}` returns `404 ALBUM_NOT_FOUND` and may leave a `staging/<photoId>` object behind. This is expected: staging objects are never served, and the staging lifecycle rule deletes them.
+
 How the server stores uploads (staging object → PENDING row → copy → COMPLETED) is described in [ARCHITECTURE.md "Sync upload ordering"](ARCHITECTURE.md). Clients only need the guarantees below.
 
 ### `GET /albums/{albumId}/photos/{photoId}`: photo metadata

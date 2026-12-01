@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.example.album.TestHttp;
 import com.example.album.TestHttp.Response;
 import com.example.album.TestInfrastructure;
+import com.example.album.common.persistence.ConstraintViolations;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -421,6 +422,16 @@ class AlbumApiIntegrationTest {
                       new Response(res.getStatusCode().value(), res.getHeaders(), new byte[0]));
       assertThat(r.headers().getFirst("X-Request-Id")).isNotEqualTo("bad id\twith spaces");
     }
+  }
+
+  @Test
+  void albumForeignKeyHasTheNameTheRepositoriesMatchOn() {
+    assertThat(
+            jdbc.queryForList(
+                "SELECT conname FROM pg_constraint WHERE conrelid = 'photo'::regclass"
+                    + " AND contype = 'f'",
+                String.class))
+        .containsExactly(ConstraintViolations.PHOTO_ALBUM_FK);
   }
 
   @Test
