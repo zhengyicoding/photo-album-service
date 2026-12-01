@@ -328,6 +328,21 @@ class ScorerTest {
     assertThat(s.medianRun()).isEqualTo(2);
   }
 
+  /** Calibration runs are unscored (points null): the median run is the one with the median T1. */
+  @Test
+  void unscoredT1MedianRunIsTheMedianT1() {
+    Scorer unscored = new Scorer(rubric, "local", false);
+    List<Scorer.RunScore> runs =
+        List.of(
+            new Scorer.RunScore("T1", null, false, null, List.of(), List.of(), 291.04),
+            new Scorer.RunScore("T1", null, false, null, List.of(), List.of(), 149.01),
+            new Scorer.RunScore("T1", null, false, null, List.of(), List.of(), 232.83));
+    Scorer.ScenarioScore s = unscored.scoreScenario("T1", runs);
+    assertThat(s.status()).isEqualTo(Scorer.ScenarioScore.NOT_SCORED);
+    assertThat(s.medianRun()).isEqualTo(2);
+    assertThat(s.runs().get(s.medianRun()).t1Rps()).isEqualTo(232.83);
+  }
+
   @Test
   void totalsReportCoreAndFullAndExcludeNotApplicable() {
     Map<String, Scorer.ScenarioScore> scores = new LinkedHashMap<>();

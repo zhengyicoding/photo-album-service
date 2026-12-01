@@ -195,9 +195,19 @@ public final class Scorer {
     for (int i = 0; i < runs.size(); i++) {
       idx.add(i);
     }
-    idx.sort(
-        Comparator.comparingDouble(i -> runs.get(i).points() == null ? -1 : runs.get(i).points()));
+    idx.sort(Comparator.comparingDouble(i -> medianKey(runs.get(i))));
     return idx.get(idx.size() / 2);
+  }
+
+  /**
+   * What "median run" orders by: the run's points when scored; for unscored runs (calibration,
+   * quick) the T1 result, so the run labelled median is the one whose T1 is the median.
+   */
+  private static double medianKey(RunScore r) {
+    if (r.points() != null) {
+      return r.points();
+    }
+    return r.t1Rps() != null ? r.t1Rps() : -1;
   }
 
   /**
