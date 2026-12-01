@@ -10,3 +10,5 @@ dependencies {
 
   testImplementation(libs.spring.boot.starter.test)
 }
+
+tasks.bootJar { archiveFileName = "app.jar" }

@@ -1,0 +1,10 @@
+**/build/
+**/.gradle/
+.git/
+.idea/
+.github/
+.kotlin/
+docs/
+infra/
+chaos-bench/reports/
+*.md

@@ -1,6 +1,46 @@
-# Local dependencies for the album store: PostgreSQL 16 + LocalStack (S3, SQS).
-# Run from the repo root: `docker compose up -d` (root compose.yaml includes this file).
+# Album store, local. Run from the repo root (root compose.yaml includes this file):
+#   docker compose up -d --wait                      # dependencies only, for ./gradlew :api:bootRun
+#   docker compose --profile app up -d --build --wait  # + 2 api replicas behind nginx on :8080
 name: album-store
+
+x-api: &api
+  build:
+    context: ..
+    dockerfile: docker/Dockerfile
+    args:
+      MODULE: api
+  image: album-store/api:local
+  profiles: [app]
+  depends_on:
+    postgres:
+      condition: service_healthy
+    localstack:
+      condition: service_healthy
+  environment:
+    DB_URL: jdbc:postgresql://postgres:5432/album
+    DB_USERNAME: album
+    DB_PASSWORD: album
+    AWS_REGION: us-east-1
+    PHOTOS_BUCKET: album-photos
+    UPLOAD_QUEUE_NAME: photo-uploads
+    ALBUM_AWS_ENDPOINT: http://localstack:4566
+    ALBUM_AWS_ACCESSKEYID: test
+    ALBUM_AWS_SECRETACCESSKEY: test
+    # Presigned URLs must point at an address the host can reach, not the compose network name.
+    ALBUM_AWS_S3_PUBLICENDPOINT: http://localhost:${LOCALSTACK_HOST_PORT:-4566}
+  # Graceful shutdown drains for up to 20 s; give it a little longer before SIGKILL.
+  stop_grace_period: 25s
+  deploy:
+    resources:
+      limits:
+        cpus: "1.0"
+        memory: 768m
+  healthcheck:
+    test: ["CMD", "curl", "-sf", "http://localhost:8080/actuator/health/readiness"]
+    interval: 2s
+    timeout: 2s
+    retries: 60
+    start_period: 10s
 
 services:
   postgres:
@@ -47,6 +87,29 @@ services:
       interval: 2s
       timeout: 2s
       retries: 60
+
+  api-1:
+    <<: *api
+  api-2:
+    <<: *api
+
+  nginx:
+    image: nginx:1.30.8-alpine
+    profiles: [app]
+    depends_on:
+      api-1:
+        condition: service_healthy
+      api-2:
+        condition: service_healthy
+    ports:
+      - "${API_HOST_PORT:-8080}:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/actuator/health/readiness"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
 
 volumes:
   postgres-data:

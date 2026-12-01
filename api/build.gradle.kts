@@ -33,3 +33,5 @@ tasks.bootRun {
     systemProperty("spring.profiles.active", System.getProperty("spring.profiles.active") ?: "local")
   }
 }
+
+tasks.bootJar { archiveFileName = "app.jar" }

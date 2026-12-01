@@ -29,6 +29,20 @@ S3 errors (after SDK timeouts and retries) become `503 STORAGE_UNAVAILABLE`. DB 
 ### Presigned URLs
 GET URLs are presigned locally (no S3 call) with a 15-minute TTL. `album.aws.s3.public-endpoint` overrides the host in presigned URLs for when clients reach S3 by a different address than the api does (e.g. LocalStack inside docker compose in M6a).
 
+### Containers and local load balancing (M6a)
+One multi-stage `docker/Dockerfile` (`--build-arg MODULE=api|worker`):
+- The build stage runs on the Temurin 21 JDK; the runtime is the Temurin 21 JRE.
+- Boot's layered jar puts dependencies in their own layers, so a code change ships only the application layer.
+- The process runs as non-root UID 10001, with `-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError`.
+
+`docker compose --profile app` runs two api replicas behind nginx, the local stand-in for the ALB:
+- Health checks are passive: `max_fails=1 fail_timeout=5s`.
+- A request moves to the other replica only when the first can't be reached (`error timeout`). It never moves on a 503, which is the app's deliberate "dependency down" answer.
+- POSTs are never retried once any bytes have been sent.
+- Request bodies stream straight through (`proxy_request_buffering off`), matching the ALB rather than hiding slow clients behind an nginx buffer.
+
+On SIGTERM, Spring stops accepting connections and drains in-flight requests for up to 20 s (`stop_grace_period: 25s` in compose). In an informal local probe at about 850 req/s, a graceful stop of one replica produced 0 errors. A SIGKILL produced 2 errors, both in-flight requests that got a 502. The real numbers will come from chaos scenario F1 in M7b.
+
 ### Errors
 All errors are RFC 7807 `application/problem+json` with a stable `code` property (`VALIDATION_FAILED` with per-field `errors`, `MALFORMED_BODY`, `ALBUM_NOT_FOUND`, `ALBUM_HAS_PHOTOS`, `UNSUPPORTED_MEDIA_TYPE`, …). Parser messages and stack traces are never returned; unexpected errors are logged and return a generic 500.
 
