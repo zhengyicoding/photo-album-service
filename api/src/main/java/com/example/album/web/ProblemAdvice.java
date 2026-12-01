@@ -1,12 +1,20 @@
 package com.example.album.web;
 
+import com.example.album.common.domain.AlbumNotFoundException;
+import com.example.album.common.domain.PhotoNotFoundException;
 import com.example.album.common.persistence.AlbumInUseException;
+import com.example.album.photo.EmptyImageException;
+import com.example.album.photo.UnsupportedImageException;
+import com.example.album.storage.StorageUnavailableException;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSourceResolvable;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.TransientDataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -33,6 +41,8 @@ public class ProblemAdvice extends ResponseEntityExceptionHandler {
 
   private static final Logger log = LoggerFactory.getLogger(ProblemAdvice.class);
 
+  private static final String RETRY_AFTER_SECONDS = "1";
+
   /** One invalid field or parameter. */
   public record FieldProblem(String field, String message) {}
 
@@ -44,6 +54,42 @@ public class ProblemAdvice extends ResponseEntityExceptionHandler {
   @ExceptionHandler(AlbumInUseException.class)
   ProblemDetail albumInUse(AlbumInUseException ex) {
     return problem(HttpStatus.CONFLICT, "Album has photos", ex.getMessage(), "ALBUM_HAS_PHOTOS");
+  }
+
+  @ExceptionHandler(PhotoNotFoundException.class)
+  ProblemDetail photoNotFound(PhotoNotFoundException ex) {
+    return problem(HttpStatus.NOT_FOUND, "Photo not found", ex.getMessage(), "PHOTO_NOT_FOUND");
+  }
+
+  @ExceptionHandler(EmptyImageException.class)
+  ProblemDetail emptyImage(EmptyImageException ex) {
+    return problem(HttpStatus.BAD_REQUEST, "Empty image", ex.getMessage(), "EMPTY_IMAGE");
+  }
+
+  @ExceptionHandler(UnsupportedImageException.class)
+  ProblemDetail unsupportedImage(UnsupportedImageException ex) {
+    return problem(
+        HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+        "Unsupported image",
+        ex.getMessage(),
+        "UNSUPPORTED_IMAGE_TYPE");
+  }
+
+  /** S3 down or slow (chaos F4): fail fast and tell clients when to retry. */
+  @ExceptionHandler(StorageUnavailableException.class)
+  ResponseEntity<ProblemDetail> storageUnavailable(StorageUnavailableException ex) {
+    log.warn("Storage unavailable: {}", ex.getMessage(), ex.getCause());
+    return unavailable("Photo storage is temporarily unavailable", "STORAGE_UNAVAILABLE");
+  }
+
+  /**
+   * DB unreachable, pool exhausted, or query timed out (chaos F2/F3): fail fast with 503 instead of
+   * a generic 500, so clients and load tests can tell overload from bugs.
+   */
+  @ExceptionHandler({DataAccessResourceFailureException.class, TransientDataAccessException.class})
+  ResponseEntity<ProblemDetail> databaseUnavailable(DataAccessException ex) {
+    log.warn("Database unavailable: {}", ex.getMessage());
+    return unavailable("The database is temporarily unavailable", "DATABASE_UNAVAILABLE");
   }
 
   @ExceptionHandler(Exception.class)
@@ -126,6 +172,12 @@ public class ProblemAdvice extends ResponseEntityExceptionHandler {
             "VALIDATION_FAILED");
     body.setProperty("errors", errors);
     return handleExceptionInternal(ex, body, headers, HttpStatus.BAD_REQUEST, request);
+  }
+
+  private static ResponseEntity<ProblemDetail> unavailable(String detail, String code) {
+    return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+        .header(HttpHeaders.RETRY_AFTER, RETRY_AFTER_SECONDS)
+        .body(problem(HttpStatus.SERVICE_UNAVAILABLE, "Service unavailable", detail, code));
   }
 
   private static ProblemDetail problem(

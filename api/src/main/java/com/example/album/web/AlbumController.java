@@ -1,6 +1,7 @@
 package com.example.album.web;
 
 import com.example.album.common.domain.Album;
+import com.example.album.common.domain.AlbumNotFoundException;
 import com.example.album.common.persistence.AlbumRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;

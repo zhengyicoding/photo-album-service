@@ -1,10 +1,11 @@
 package com.example.album.web;
 
+import static com.example.album.TestHttp.assertProblem;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.album.TestHttp;
+import com.example.album.TestHttp.Response;
 import com.example.album.TestInfrastructure;
-import com.jayway.jsonpath.JsonPath;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -15,7 +16,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -35,40 +35,14 @@ class AlbumApiIntegrationTest {
 
   @Autowired JdbcTemplate jdbc;
 
-  /** Status, headers, and raw body of a response; never throws on 4xx/5xx. */
-  record Response(int status, HttpHeaders headers, String body) {
-    @SuppressWarnings("TypeParameterUnusedInFormals") // same contract as JsonPath.read
-    <T> T json(String path) {
-      return JsonPath.read(body, path);
-    }
-
-    @Nullable String contentType() {
-      MediaType type = headers.getContentType();
-      return type == null ? null : type.toString();
-    }
-  }
-
   @BeforeEach
   void cleanDatabase() {
     jdbc.execute("TRUNCATE photo, album");
   }
 
   Response send(HttpMethod method, String path, @Nullable String body, @Nullable String type) {
-    var spec = RestClient.create("http://localhost:" + port).method(method).uri(path);
-    if (body != null) {
-      spec.body(body);
-    }
-    if (type != null) {
-      spec.header(HttpHeaders.CONTENT_TYPE, type);
-    }
-    return spec.exchange(
-        (req, res) -> {
-          byte[] bytes = res.getBody().readAllBytes();
-          return new Response(
-              res.getStatusCode().value(),
-              res.getHeaders(),
-              new String(bytes, StandardCharsets.UTF_8));
-        });
+    return new TestHttp(port)
+        .send(method, path, body, type == null ? null : MediaType.parseMediaType(type));
   }
 
   Response get(String path) {
@@ -88,15 +62,6 @@ class AlbumApiIntegrationTest {
         postJson("/albums", "{\"title\":\"" + title + "\",\"artist\":\"A\",\"year\":2000}");
     assertThat(r.status()).isEqualTo(201);
     return ((Number) r.json("$.albumId")).longValue();
-  }
-
-  static void assertProblem(Response r, int status, String code) {
-    assertThat(r.status()).isEqualTo(status);
-    assertThat(r.contentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-    assertThat(r.<Integer>json("$.status")).isEqualTo(status);
-    assertThat(r.<String>json("$.code")).isEqualTo(code);
-    assertThat(r.<String>json("$.title")).isNotBlank();
-    assertThat(r.body()).doesNotContain("Exception").doesNotContain("at com.");
   }
 
   @Nested
@@ -350,7 +315,8 @@ class AlbumApiIntegrationTest {
               .uri("/albums")
               .header("X-Request-Id", "load-test-42")
               .exchange(
-                  (req, res) -> new Response(res.getStatusCode().value(), res.getHeaders(), ""));
+                  (req, res) ->
+                      new Response(res.getStatusCode().value(), res.getHeaders(), new byte[0]));
       assertThat(r.headers().getFirst("X-Request-Id")).isEqualTo("load-test-42");
     }
 
@@ -362,7 +328,8 @@ class AlbumApiIntegrationTest {
               .uri("/albums")
               .header("X-Request-Id", "bad id\twith spaces")
               .exchange(
-                  (req, res) -> new Response(res.getStatusCode().value(), res.getHeaders(), ""));
+                  (req, res) ->
+                      new Response(res.getStatusCode().value(), res.getHeaders(), new byte[0]));
       assertThat(r.headers().getFirst("X-Request-Id")).isNotEqualTo("bad id\twith spaces");
     }
   }

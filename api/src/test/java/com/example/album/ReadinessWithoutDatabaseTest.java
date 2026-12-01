@@ -44,6 +44,13 @@ class ReadinessWithoutDatabaseTest {
   }
 
   @Test
+  void requestsNeedingTheDatabaseFailFastWith503() {
+    long start = System.nanoTime();
+    assertThat(status("/albums/1")).isEqualTo(503);
+    assertThat(System.nanoTime() - start).isLessThan(5_000_000_000L);
+  }
+
+  @Test
   void readinessIsDown() {
     long start = System.nanoTime();
     assertThat(status("/actuator/health/readiness")).isEqualTo(503);

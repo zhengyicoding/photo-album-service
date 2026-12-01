@@ -13,6 +13,22 @@ Living document; diagrams and the full write-up land in M11. Design decisions ar
 ### Pagination without totals (M2)
 `GET /albums?page=&size=` uses `ORDER BY id LIMIT size+1 OFFSET page*size` and returns `hasNext`. It deliberately has no `COUNT(*)`: listing is 15% of the benchmark mix, and a count per list call would be the most expensive query on the read path.
 
+### Sync upload ordering (M3)
+`POST /albums/{id}/photos` works in this order:
+1. `SELECT nextval('photo_id_seq') FROM album WHERE id = ?` reserves the photo id and checks the album exists, in one round trip. Unknown albums are rejected before any S3 traffic, which matters for the bad-input flood (F8).
+2. Stream the bytes to `photos/<albumId>/<photoId>`.
+3. Insert the row as `COMPLETED`.
+
+S3 comes before the row, so a row never points at a missing object. If the insert fails, the object is deleted on a best-effort basis; anything left over is what the chaos auditor's orphan check exists to catch. The image format comes from the file's magic bytes, not the client's Content-Type.
+
+Parts up to 1 MB stay in memory, and larger ones spool to a temp file. The body goes to S3 as a stream from there, never as one big array.
+
+### Failing fast when dependencies are down
+S3 errors (after SDK timeouts and retries) become `503 STORAGE_UNAVAILABLE`. DB connection failures, pool timeouts, and query timeouts become `503 DATABASE_UNAVAILABLE`. Both carry `Retry-After: 1`. This keeps overload and outages distinguishable from bugs (500) in load tests and chaos runs.
+
+### Presigned URLs
+GET URLs are presigned locally (no S3 call) with a 15-minute TTL. `album.aws.s3.public-endpoint` overrides the host in presigned URLs for when clients reach S3 by a different address than the api does (e.g. LocalStack inside docker compose in M6a).
+
 ### Errors
 All errors are RFC 7807 `application/problem+json` with a stable `code` property (`VALIDATION_FAILED` with per-field `errors`, `MALFORMED_BODY`, `ALBUM_NOT_FOUND`, `ALBUM_HAS_PHOTOS`, `UNSUPPORTED_MEDIA_TYPE`, …). Parser messages and stack traces are never returned; unexpected errors are logged and return a generic 500.
 

@@ -29,8 +29,18 @@ public record AwsProperties(
     @NotNull S3 s3,
     @NotNull Sqs sqs) {
 
-  /** S3 settings. */
-  public record S3(@NotBlank String bucket) {}
+  /**
+   * S3 settings.
+   *
+   * @param publicEndpoint endpoint used in presigned URLs when clients reach S3 by a different
+   *     address than the api does (e.g. LocalStack inside docker compose); defaults to {@code
+   *     endpoint}
+   * @param presignTtl lifetime of presigned GET URLs
+   */
+  public record S3(
+      @NotBlank String bucket,
+      @Nullable URI publicEndpoint,
+      @NotNull @DefaultValue("15m") Duration presignTtl) {}
 
   /** SQS settings. */
   public record Sqs(@NotBlank String uploadQueueName) {}
