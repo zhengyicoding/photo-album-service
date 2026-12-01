@@ -5,6 +5,7 @@ Always follow SPEC.md. One milestone at a time. Use ./gradlew for everything.
 - Milestone plan, order, and status: docs/PLAN.md. Update its status table in every milestone PR.
 - A milestone is done only when its acceptance checks pass and `./gradlew check` is green (tests, Spotless, Error Prone).
 - Format with `./gradlew spotlessApply` before committing.
+- Any PR that changes API behavior (endpoints, request/response fields, status codes, error `code`s, headers, limits, photo statuses, or guarantees) must update docs/API.md in the same PR.
 - Never invent performance numbers; every load-test result goes in docs/RESULTS.md with report path, commit, environment, date.
 - Ask before `terraform apply` or anything that costs money.
 
