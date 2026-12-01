@@ -10,6 +10,9 @@ import org.springframework.web.client.RestClient;
 /**
  * With the database unreachable the app still starts and stays live, but readiness is DOWN so a
  * load balancer stops routing to it. Hikari's 2 s connection timeout keeps the probe fast.
+ *
+ * <p>Flyway is disabled here because it needs the DB at startup; this test is about a running task
+ * losing its database (chaos scenario F2), not about cold starts.
  */
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -17,6 +20,7 @@ import org.springframework.web.client.RestClient;
       "spring.datasource.url=jdbc:postgresql://127.0.0.1:1/album",
       "spring.datasource.username=album",
       "spring.datasource.password=album",
+      "spring.flyway.enabled=false",
       "album.aws.endpoint=http://127.0.0.1:1",
       "album.aws.access-key-id=test",
       "album.aws.secret-access-key=test",

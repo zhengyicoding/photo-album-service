@@ -11,6 +11,8 @@ dependencies {
   implementation(libs.spring.boot.starter.actuator)
   implementation(libs.spring.boot.starter.validation)
   implementation(libs.spring.boot.starter.jdbc)
+  implementation(libs.spring.boot.starter.flyway)
+  runtimeOnly(libs.flyway.database.postgresql)
   implementation(libs.awssdk.s3)
   implementation(libs.awssdk.sqs)
   implementation(libs.awssdk.apache5.client)
