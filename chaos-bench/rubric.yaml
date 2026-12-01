@@ -3,9 +3,11 @@
 # FROZEN once merged. Any change requires a dated entry in RUBRIC_CHANGELOG.md with a written
 # reason; a threshold is never loosened to make a score look better (SPEC §0).
 #
-# Values marked FILL-ONCE are written exactly once, by a changelog entry, from the run named in
-# their comment, and are never edited again. Values marked AWS-PLACEHOLDER are set after the first
-# AWS run and before any AWS tuning (SPEC §6.2, L1). Nothing else in this file is a placeholder.
+# Values marked FILL-ONCE are written exactly once, from the run named in their comment, and are
+# never edited again. The changelog entry that writes them must cite that run's report ID
+# (chaos-bench/reports/<timestamp>) and the commit hash it ran on, and must land in its own commit,
+# before any tuning commit. Values marked AWS-PLACEHOLDER follow the same rules for the first AWS
+# run and are set before any AWS tuning (SPEC §6.2, L1). Nothing else in this file is a placeholder.
 #
 # Every threshold below is mechanical: it names the load it is measured under, the time window,
 # the metric (and which percentile), and the comparison. Where a criterion says "≤" or "<", the
@@ -24,8 +26,9 @@ definitions:
     # measured under the same offered load as the baseline (comparable before/after numbers).
     local:
       # FILL-ONCE: median T1 result (rps) of the first baseline run (all performance flags off,
-      # photos.routing=sync-only), rounded down to a multiple of 10. Written in the changelog entry
-      # that records that run, before any M4/M5 tuning.
+      # photos.routing=sync-only), rounded down to a multiple of 10. Written in its own commit
+      # whose changelog entry cites the baseline report ID and commit hash, before any M4/M5
+      # tuning commit.
       reference_rps: null
     aws:
       # AWS-PLACEHOLDER: median T1 result of the first AWS run, set before any AWS tuning.
@@ -54,6 +57,16 @@ definitions:
 
   measurement:
     latency: client_observed          # request start -> full response body received
+    # Large uploads are scored END-TO-END, not by response time, so a 202 can't earn points just
+    # by answering earlier:
+    #   end_to_end = t_completed - t_request_start, where t_completed is
+    #     - for a 201: the time the response was received (201 means COMPLETED and committed);
+    #     - for a 202: the photo row's updated_at when it became COMPLETED (read by the auditor;
+    #       client and DB clocks are the same host locally, NTP-synced on AWS; skew is recorded).
+    #   A large upload that never reaches COMPLETED (error response, FAILED, or still not
+    #   COMPLETED at audit time) has end_to_end = infinity.
+    # accept_latency = request start -> 201/202 response; reported for large uploads, never scored.
+    large_upload_scored_metric: end_to_end
     percentiles_reported: [p50, p95, p99, max]   # per endpoint class, per window, always
     # Timestamps are the request's start time unless a criterion says otherwise.
     bucket_seconds: 1
@@ -168,7 +181,7 @@ slos:
     album_list_p99_ms: 50       # SPEC: reads p99 < 50 ms
     album_create_p99_ms: 100    # not in SPEC; single-row INSERT, 2x the read SLO
     small_upload_p99_ms: 300    # SPEC: small upload p99 < 300 ms
-    large_upload_p99_ms: 2000   # not in SPEC; time to the 201/202 response for 1-10 MiB
+    large_upload_p99_ms: 2000   # not in SPEC; END-TO-END (POST start -> COMPLETED) for 1-10 MiB
   aws:
     # AWS-PLACEHOLDER: all five set after the first AWS run, before any AWS tuning (SPEC §6.2).
     album_get_p99_ms: null
@@ -181,7 +194,8 @@ targets:
   throughput:
     local:
       # FILL-ONCE: 2 x definitions.reference_rates.local.reference_rps, written as a number in
-      # the same changelog entry. Never re-derived from later runs.
+      # the same commit and changelog entry (same report ID and commit hash). Never re-derived
+      # from later runs.
       target_rps: null
     aws:
       target_rps: 10000           # SPEC §1
@@ -226,7 +240,9 @@ scenarios:
       - { id: L1.album_list,   points: 4, rule: "album_list p99 < slos.<target>.album_list_p99_ms" }
       - { id: L1.album_create, points: 3, rule: "album_create p99 < slos.<target>.album_create_p99_ms" }
       - { id: L1.small_upload, points: 5, rule: "small_upload p99 < slos.<target>.small_upload_p99_ms" }
-      - { id: L1.large_upload, points: 3, rule: "large_upload p99 < slos.<target>.large_upload_p99_ms" }
+      - { id: L1.large_upload, points: 3, rule: "large_upload END-TO-END p99 (POST start ->
+          COMPLETED, see definitions.measurement) < slos.<target>.large_upload_p99_ms; large-upload
+          accept latency (time to 201/202) is reported, not scored" }
 
   F1:
     name: Kill one api instance mid-load
@@ -238,14 +254,17 @@ scenarios:
       t_fault_start: "kill issued"
       t_fault_stop: "restarted replica passes readiness (local) / replacement task healthy (aws)"
     criteria:
+      # SPEC §6.2: "Error spike < 1% and ≤ 5 s". Both bounds are scored, separately.
       - id: F1.error_rate
         points: 5
-        rule: "error rate of requests started in [t_fault_start, t_fault_start + 60 s] ≤ 1%"
-      - id: F1.error_duration
+        rule: "error rate of requests started in [t_fault_start, t_fault_start + 60 s] < 1%
+               (strictly less, as in SPEC)"
+      - id: F1.spike_duration
         points: 5
-        rule: "(completion time of the last error among requests started in
-               [t_fault_start - 1 s, t_fault_start + 60 s]) - t_fault_start ≤ 5 s;
-               no errors at all also passes"
+        rule: "spike duration ≤ 5 s, where spike duration = (completion time of the last error
+               among requests started in [t_fault_start - 1 s, t_fault_start + 60 s]) -
+               t_fault_start; measured from the kill, so it is never shorter than first-to-last
+               error. No errors at all = 0 s (passes)"
 
   F2:
     name: DB unavailable for 30 s
@@ -263,9 +282,9 @@ scenarios:
       - id: F2.fast_503
         points: 3
         rule: "p99 latency of the 503 responses to requests started in
-               [t_fault_start, t_fault_stop) ≤ 2500 ms"
-        # Current behavior: requests fail after Hikari connectionTimeout = 2000 ms; 2500 ms
-        # allows 500 ms for the rest of the request path.
+               [t_fault_start, t_fault_stop) ≤ 1000 ms"
+        # Requires a real fail-fast mechanism (e.g. a circuit breaker or short pool timeout).
+        # Current behavior is Hikari connectionTimeout = 2000 ms, which does NOT pass.
       - id: F2.errors_are_503
         points: 1
         rule: "every 5xx to a request started in [t_fault_start, t_fault_stop) is a 503 with a
@@ -448,6 +467,11 @@ scenarios:
     category: fault_tolerance
     load: "standard mix at 0.50 × reference_rps (measured), plus slow clients (scored
            separately)"
+    scoring_note: >
+      Two populations, scored separately. F9.mix_unaffected and F9.latency_unaffected cover ONLY
+      the standard-mix (non-slow) requests; slow-client connections are never in their
+      denominators or percentiles. The slow clients are scored ONLY by F9.threads_reclaimed,
+      i.e. whether the server ends them, not by their status codes.
     fault:
       duration_seconds: 120
       slow_clients: "50 concurrent connections through the load balancer, each sending a valid
@@ -456,12 +480,13 @@ scenarios:
     criteria:
       - id: F9.mix_unaffected
         points: 4
-        rule: "error rate of standard-mix requests started in [t_fault_start, t_fault_stop)
-               ≤ 0.1%"
+        rule: "error rate of standard-mix requests (slow clients excluded) started in
+               [t_fault_start, t_fault_stop) ≤ 0.1%"
       - id: F9.latency_unaffected
         points: 3
-        rule: "in [t_fault_start, t_fault_stop): reads p99 < slos.<target>.album_get_p99_ms AND
-               small_upload p99 < slos.<target>.small_upload_p99_ms"
+        rule: "standard-mix requests only (slow clients excluded), in [t_fault_start,
+               t_fault_stop): reads p99 < slos.<target>.album_get_p99_ms AND small_upload p99 <
+               slos.<target>.small_upload_p99_ms"
       - id: F9.threads_reclaimed
         points: 3
         rule: "every slow upload is ended by the server (response received or connection closed
@@ -472,5 +497,12 @@ scenarios:
 # --------------------------------------------------------------------------------------------
 totals:
   full: 130          # T1 20 + L1 20 + F1..F9 9 x 10
-  sync_only: 110     # F5 and F6 N/A (photos.routing=sync-only)
-  report_as: "score / applicable total, and as a percentage; N/A scenarios listed as N/A"
+  core: 110          # everything except F5 and F6 (the async-path scenarios)
+  # Every report includes BOTH lines, whatever the routing mode:
+  #   core score:  points from T1, L1, F1-F4, F7-F9   / 110   (+ percentage)
+  #   full score:  points from all applicable scenarios / applicable total (+ percentage)
+  # Under photos.routing=sync-only F5/F6 are N/A, so applicable total = 110 and the two lines are
+  # equal. With the async path the full score is out of 130. The core score is the like-for-like
+  # number for before/after comparisons across routing modes.
+  report_as: "core score / 110 and full score / applicable total, both as score / total and
+              percentage; N/A scenarios listed as N/A"
