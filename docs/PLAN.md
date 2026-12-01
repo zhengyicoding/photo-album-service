@@ -9,7 +9,7 @@ Status values: `Not started` · `In progress` · `In review` · `Accepted`
 | Milestone | Status | PR | Accepted | Notes |
 |---|---|---|---|---|
 | M0 — Scaffolding | Accepted | [#1](https://github.com/zhengyicoding/photo-album-service/pull/1) | 2026-12-01 | Gradle 9.9.3, Spring Boot 4.1.3 (not SPEC's 3.x). google-java-format pinned to 1.36.0 because 1.37.0 throws `InvocationTargetException` under Spotless 8.12. |
-| M1 — Local environment | In review | _M1 PR_ | | LocalStack pinned to 4.14: 2026.x images exit without `LOCALSTACK_AUTH_TOKEN`. Compose Postgres on host port 5433 to avoid a local Postgres on 5432. AWS SDK `apache-client` is deprecated in 2.59, so `apache5-client` is used. Hikari settings take milliseconds, not `2s`-style durations. |
+| M1 — Local environment | In review | [#2](https://github.com/zhengyicoding/photo-album-service/pull/2) | | LocalStack pinned to 4.14: 2026.x images exit without `LOCALSTACK_AUTH_TOKEN`. Compose Postgres on host port 5433 to avoid a local Postgres on 5432. AWS SDK `apache-client` is deprecated in 2.59, so `apache5-client` is used. Hikari settings take milliseconds, not `2s`-style durations. |
 | M2 — Album CRUD | Not started | | | |
 | M3 — Sync photo uploads | Not started | | | |
 | M6a — Containers (minimal) | Not started | | | Moved before M7b (needed for chaos F1). |
