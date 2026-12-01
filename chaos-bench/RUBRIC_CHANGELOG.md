@@ -98,3 +98,25 @@ These changed between the first draft of v1 and the version merged. They are rec
 - **F9:** it is now explicit that the error-rate and latency criteria cover only non-slow traffic, and the slow clients are scored only by `F9.threads_reclaimed`.
 - **Fill-once provenance:** the entry must cite the report ID and commit hash, and land in its own commit before any tuning commit.
 - **AWS notes** for F1/F2 added (above).
+
+---
+
+## v1.1, 2026-12-01: machine-readable thresholds (format only; no value changed)
+
+**What changed.**
+- **Thresholds:** every criterion, every T1 step rule and the L1 gate gained a `threshold:` block, `{ metric, population, endpoints, window, statistic, filter, op, value | value_ref, unit }`. The vocabulary is documented in `definitions.threshold_format`.
+  - The frozen prose `rule:` text is kept exactly as in v1.
+  - The L1 criteria and T1 step rules moved from inline strings to `rule:` fields, with the same text.
+- **Units:** every threshold has an explicit `unit` (`ms`, `s`, `ratio`, `count`, `rps`). Ratios are fractions, so 1% is stored as `0.01`. Operators are `lt`, `le`, `eq` and `ge`; a value exactly at the threshold fails `lt` and passes `le`.
+- **Typed values:** SLOs, reference rates and throughput targets became typed blocks, `{ value, unit }`. Fill-once and AWS-placeholder values use the same structure, `{ value: null, unit, kind: fill_once | aws_placeholder }`.
+- **Scoring formula:** `T1.scoring_formula` states T1's linear formula in machine-readable form.
+- **Scored-run preconditions:** `definitions.scored_run_preconditions` says the scorer refuses a scored run while any value it needs is null. Before the fill-once commit, the only permitted run is `--scenario=T1 --calibrate`, whose report is stamped NOT SCORED and provides the T1 result the fill-once entry cites.
+
+**Why.** The scorer must read every number from this file. If it hard-coded thresholds, they could drift from the frozen rubric.
+
+**Proof that no value changed.** `chaos-bench/src/test/java/com/example/album/chaos/RubricConsistencyTest` checks the following:
+- Every prose rule and its `threshold` state the same number, unit and operator: `"< 1%"` ↔ `op: lt, value: 0.01, unit: ratio`; `"≤ 1000 ms"` ↔ `op: le, value: 1000, unit: ms`; `"zero …"` ↔ `eq 0 count`; `"every …"` ↔ `eq 1 ratio`; SLO references ↔ `value_ref`. That's 42 prose/threshold pairs.
+- The check fails on a changed number, a changed operator, or 1 stored instead of 0.01 (mutation test).
+- Every metric, window, endpoint and statistic used is one defined in `definitions.threshold_format`, and every `value_ref` resolves in both `slos.local` and `slos.aws` with the same unit.
+- The only `null`s are the fill-once and AWS-placeholder values, each a typed block.
+- Points still sum to 130 (full) and 110 (core).
