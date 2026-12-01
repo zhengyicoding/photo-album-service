@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.web.client.RestClient;
 
 /**
  * With the database unreachable the app still starts and stays live, but readiness is DOWN so a
@@ -32,10 +31,7 @@ class ReadinessWithoutDatabaseTest {
   @LocalServerPort int port;
 
   private int status(String path) {
-    return RestClient.create("http://localhost:" + port)
-        .get()
-        .uri(path)
-        .exchange((req, res) -> res.getStatusCode().value());
+    return new TestHttp(port).get(path).status(); // single attempt, no client-side retries
   }
 
   @Test

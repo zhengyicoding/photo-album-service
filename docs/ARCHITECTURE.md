@@ -13,13 +13,55 @@ Living document; diagrams and the full write-up land in M11. Design decisions ar
 ### Pagination without totals (M2)
 `GET /albums?page=&size=` uses `ORDER BY id LIMIT size+1 OFFSET page*size` and returns `hasNext`. It deliberately has no `COUNT(*)`: listing is 15% of the benchmark mix, and a count per list call would be the most expensive query on the read path.
 
-### Sync upload ordering (M3)
-`POST /albums/{id}/photos` works in this order:
-1. `SELECT nextval('photo_id_seq') FROM album WHERE id = ?` reserves the photo id and checks the album exists, in one round trip. Unknown albums are rejected before any S3 traffic, which matters for the bad-input flood (F8).
-2. Stream the bytes to `photos/<albumId>/<photoId>`.
-3. Insert the row as `COMPLETED`.
+### Sync upload ordering: no orphans at the final key
+**Guarantee.** An object reaches the final key `photos/<albumId>/<photoId>` only by CopyObject from `staging/<photoId>`, and only after the photo's row exists. Once every failure has been resolved, the objects under `photos/` are exactly the COMPLETED rows' keys, and no row is PENDING or EXPIRING. A row never gives a client a URL for a missing object: presigned URLs are built only for COMPLETED rows, and a row becomes COMPLETED only after its copy succeeds.
 
-S3 comes before the row, so a row never points at a missing object. If the insert fails, the object is deleted on a best-effort basis; anything left over is what the chaos auditor's orphan check exists to catch. The image format comes from the file's magic bytes, not the client's Content-Type.
+`POST /albums/{id}/photos` (`PhotoService.upload`) runs these steps:
+
+| # | Step | Round trip |
+|---|---|---|
+| 0 | `SELECT nextval('photo_id_seq') FROM album WHERE id = ?`: reserve the id and check the album. Unknown albums are rejected before any S3 traffic (F8). | DB |
+| 1 | PUT `staging/<photoId>`, streamed | S3 |
+| 2 | INSERT the row as `PENDING` (`s3_key` = the final key) | DB |
+| 3 | CopyObject staging → final key (server side; the bytes don't pass through the api) | S3 |
+| 4 | `UPDATE … SET status='COMPLETED' WHERE id=? AND status='PENDING'`. **201 is returned only after this commits.** 0 rows means the sweeper already claimed the upload → 503 `UPLOAD_EXPIRED`. | DB |
+| 5 | Delete `staging/<photoId>`, best effort | S3 |
+
+**The request never compensates.** Once the row exists, a failed call has an unknown outcome: a timed-out copy may still land, and a timed-out UPDATE may have committed. Cleanup that guessed wrong could delete the object behind a COMPLETED row. Every abandoned upload is left to a single owner, the sweeper.
+
+**`PendingUploadSweeper`** runs in every api task on its own single thread, so it never blocks a shared scheduler. Each cycle (every 10 s):
+1. **Retry** EXPIRING rows left by an earlier cycle: delete the final object, then mark the row FAILED.
+2. **Fence** PENDING rows not updated for 30 s by deleting `staging/<id>`. Final objects are created only by copying from staging, so no copy issued after the fence can create one. If S3 refuses the delete, the row stays PENDING and is not claimed.
+3. **Resolve**, scheduled 5 s after the fence (a grace period so that any copy S3 had already accepted has finished):
+   - `PENDING → EXPIRING`, conditional. This UPDATE and the request's step-4 UPDATE are serialized by the row lock, so exactly one wins.
+   - Delete the final object, with no lock or DB connection held.
+   - `EXPIRING → FAILED`.
+
+EXPIRING exists so a row can never fall back to PENDING after its object is deleted. If the FAILED update fails, the row stays EXPIRING and the next cycle retries it. A stalled request's `WHERE status='PENDING'` can therefore never mark it COMPLETED with its object gone. Concurrent sweepers are safe: deletes are idempotent, and the transitions are conditional.
+
+**Bounds and assumption.** A stuck row is resolved at most 30 + 10 + 5 = **45 s** after its last update, once S3 and the DB are reachable. The 30 s threshold only trades false failures (a live upload older than 30 s gets fenced and returns 503) against cleanup delay. Correctness rests on the fence and the grace period. The one assumption: S3 finishes a CopyObject it has accepted (≤ 25 MB, same bucket) within the 5 s grace.
+
+**Failure at each step.** "Audit" means after the sweeper has run:
+
+| Failure (exception or SIGKILL) | Left behind | Client gets | Resolved by | Audit |
+|---|---|---|---|---|
+| 0: id or album check | nothing | 503 `DATABASE_UNAVAILABLE` / 404 | none needed | pass |
+| 1: staging PUT | maybe a staging object | 503 `STORAGE_UNAVAILABLE` | lifecycle rule; the auditor ignores `staging/` | pass |
+| 2: INSERT (may have committed) | staging object, maybe a PENDING row | 503 `DATABASE_UNAVAILABLE` | sweeper → FAILED | pass |
+| 3: copy (may have completed) | PENDING row, staging object, maybe a final object | 503 `STORAGE_UNAVAILABLE` | sweeper: fence, delete final, FAILED | pass |
+| 4: UPDATE not committed | PENDING row, final and staging objects | 503 `DATABASE_UNAVAILABLE` | sweeper | pass |
+| 4: UPDATE committed, response lost | COMPLETED row and final object | 503 (502 if killed) | none (the sweeper ignores COMPLETED) | pass: no orphan, and the client was promised nothing |
+| 4: 0 rows (sweeper won) | EXPIRING/FAILED row, objects deleted | 503 `UPLOAD_EXPIRED` | sweeper | pass |
+| 5: staging delete | COMPLETED row, final object, staging object | **201** | lifecycle rule | pass |
+| Sweeper: FAILED update fails after the final delete | EXPIRING row, no final object | (the stalled request gets 503 `UPLOAD_EXPIRED`) | next cycle | pass |
+
+`PhotoUploadFailureIntegrationTest` covers each row above against Postgres and LocalStack.
+
+**Cost: a deliberate correctness cost, with no flag.** A sync upload makes 3 S3 calls (PUT staging, COPY, DELETE staging) instead of 1, and 3 DB round trips (reserve, insert, update) instead of 2. This is the baseline that M4, M5 and the M7b rubric measure against. M4's hi-lo allocator removes the reserve round trip.
+
+**Scope.** The sweeper treats every PENDING row as a sync upload. M5's async uploads must be excluded (a marker column) or given their own, much longer timeout.
+
+The image format comes from the file's magic bytes, not the client's Content-Type.
 
 Parts up to 1 MB stay in memory, and larger ones spool to a temp file. The body goes to S3 as a stream from there, never as one big array.
 

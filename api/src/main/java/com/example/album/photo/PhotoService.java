@@ -17,10 +17,21 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * Synchronous photo upload (M3): S3 first, then the metadata row, so a row never points at a
- * missing object. If the insert fails, the object is deleted (best effort).
+ * Synchronous photo upload. A final-key object can only exist alongside a row, and every final-key
+ * object ends up with a COMPLETED row:
  *
- * <p>Round trips per upload: 1 DB (reserve id + album check) + 1 S3 put + 1 DB insert.
+ * <ol>
+ *   <li>reserve the id and check the album (DB)
+ *   <li>PUT {@code staging/<photoId>} (S3)
+ *   <li>INSERT the row as PENDING (DB)
+ *   <li>CopyObject staging → {@code photos/<albumId>/<photoId>} (S3)
+ *   <li>PENDING → COMPLETED, conditional (DB); 201 only after this commits
+ *   <li>delete the staging object, best effort (S3)
+ * </ol>
+ *
+ * <p>The request never compensates: once the row exists, a failed call has an unknown outcome (a
+ * timed-out copy may still land; a timed-out UPDATE may have committed). PENDING rows are resolved
+ * only by {@link PendingUploadSweeper}. See docs/ARCHITECTURE.md "Sync upload ordering".
  */
 @Service
 public class PhotoService {
@@ -45,27 +56,27 @@ public class PhotoService {
 
     long photoId =
         photos.reserveIdForAlbum(albumId).orElseThrow(() -> new AlbumNotFoundException(albumId));
-    String key = PhotoKeys.photo(albumId, photoId);
+    String stagingKey = PhotoKeys.staging(photoId);
+    String finalKey = PhotoKeys.photo(albumId, photoId);
 
     try (InputStream in = image.getInputStream()) {
-      store.put(key, in, image.getSize(), type.mimeType());
+      store.put(stagingKey, in, image.getSize(), type.mimeType());
     } catch (IOException e) {
       throw new UncheckedIOException("Could not read uploaded image", e);
     }
 
-    Photo photo;
     try {
-      photo =
-          photos.insert(
-              photoId, albumId, key, image.getSize(), type.mimeType(), PhotoStatus.COMPLETED);
-    } catch (RuntimeException e) {
-      store.deleteQuietly(key);
-      if (e instanceof DataIntegrityViolationException) {
-        throw new AlbumNotFoundException(albumId); // album deleted mid-upload
-      }
-      throw e;
+      photos.insert(
+          photoId, albumId, finalKey, image.getSize(), type.mimeType(), PhotoStatus.PENDING);
+    } catch (DataIntegrityViolationException e) {
+      throw new AlbumNotFoundException(albumId); // album deleted mid-upload; no row was written
     }
-    return new PhotoView(photo, store.presignGet(key));
+
+    store.copy(stagingKey, finalKey);
+    Photo photo =
+        photos.markCompleted(photoId).orElseThrow(() -> new UploadExpiredException(photoId));
+    store.deleteQuietly(stagingKey);
+    return new PhotoView(photo, store.presignGet(finalKey));
   }
 
   public PhotoView get(long albumId, long photoId) {

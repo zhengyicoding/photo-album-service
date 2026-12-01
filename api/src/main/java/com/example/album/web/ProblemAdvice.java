@@ -5,6 +5,7 @@ import com.example.album.common.domain.PhotoNotFoundException;
 import com.example.album.common.persistence.AlbumInUseException;
 import com.example.album.photo.EmptyImageException;
 import com.example.album.photo.UnsupportedImageException;
+import com.example.album.photo.UploadExpiredException;
 import com.example.album.storage.StorageUnavailableException;
 import java.util.List;
 import java.util.Map;
@@ -80,6 +81,13 @@ public class ProblemAdvice extends ResponseEntityExceptionHandler {
   ResponseEntity<ProblemDetail> storageUnavailable(StorageUnavailableException ex) {
     log.warn("Storage unavailable: {}", ex.getMessage(), ex.getCause());
     return unavailable("Photo storage is temporarily unavailable", "STORAGE_UNAVAILABLE");
+  }
+
+  /** The sweeper abandoned this upload before it could complete; the client may retry. */
+  @ExceptionHandler(UploadExpiredException.class)
+  ResponseEntity<ProblemDetail> uploadExpired(UploadExpiredException ex) {
+    log.warn("{}", ex.getMessage());
+    return unavailable("The upload did not finish in time; please retry", "UPLOAD_EXPIRED");
   }
 
   /**
