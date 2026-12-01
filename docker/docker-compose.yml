@@ -28,8 +28,11 @@ x-api: &api
     ALBUM_AWS_SECRETACCESSKEY: test
     # Presigned URLs must point at an address the host can reach, not the compose network name.
     ALBUM_AWS_S3_PUBLICENDPOINT: http://localhost:${LOCALSTACK_HOST_PORT:-4566}
-  # Graceful shutdown drains for up to 20 s; give it a little longer before SIGKILL.
-  stop_grace_period: 25s
+  # Spring drains in-flight requests for up to 20 s (timeout-per-shutdown-phase; the graceful
+  # web-server phase is the only one that waits on requests), then closes the pool and SDK clients
+  # in milliseconds. 30 s leaves ~10 s of margin before Docker sends SIGKILL.
+  # Verified by docker/shutdown-drain-test.sh.
+  stop_grace_period: 30s
   deploy:
     resources:
       limits:
@@ -74,6 +77,9 @@ services:
     image: localstack/localstack:4.14
     environment:
       SERVICES: s3,sqs
+      # LocalStack skips SigV4 checks on presigned URLs by default; enforce them like AWS does, so a
+      # URL signed for the wrong host or tampered with gets 403 locally too.
+      S3_SKIP_SIGNATURE_VALIDATION: "0"
       AWS_DEFAULT_REGION: us-east-1
       PHOTOS_BUCKET: album-photos
       UPLOAD_QUEUE_NAME: photo-uploads

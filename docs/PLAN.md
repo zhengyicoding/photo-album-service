@@ -8,18 +8,18 @@ Status values: `Not started` · `In progress` · `In review` · `Accepted`
 
 | Milestone | Status | PR | Accepted | Notes |
 |---|---|---|---|---|
-| M0 — Scaffolding | Accepted | [#1](https://github.com/zhengyicoding/photo-album-service/pull/1) | 2026-12-01 | Gradle 9.9.3, Spring Boot 4.1.3 (not SPEC's 3.x). google-java-format pinned to 1.36.0 because 1.37.0 throws `InvocationTargetException` under Spotless 8.12. |
+| M0 — Scaffolding | Accepted | [#1](https://github.com/zhengyicoding/photo-album-service/pull/1) | 2026-12-01 | Gradle 9.9.3, Spring Boot 4.1.3. google-java-format pinned to 1.36.0 because 1.37.0 throws `InvocationTargetException` under Spotless 8.12. |
 | M1 — Local environment | Accepted | [#2](https://github.com/zhengyicoding/photo-album-service/pull/2) | 2026-12-01 | LocalStack pinned to 4.14: 2026.x images exit without `LOCALSTACK_AUTH_TOKEN`. Compose Postgres on host port 5433 to avoid a local Postgres on 5432. AWS SDK `apache-client` is deprecated in 2.59, so `apache5-client` is used. Hikari settings take milliseconds, not `2s`-style durations. |
 | M2 — Album CRUD | Accepted | [#3](https://github.com/zhengyicoding/photo-album-service/pull/3) | 2026-12-01 | In identity mode, album IDs step by 1000 (1, 1001, …) because the sequences are sized for hi-lo blocks; see ARCHITECTURE.md. Deleting an album that has photos returns 409 (no cascade, so S3 objects are never orphaned). Lists return `hasNext` instead of a total count. `PhotoRepository` and domain move to M3, where they are first used. |
 | M3 — Sync photo uploads | Accepted | [#4](https://github.com/zhengyicoding/photo-album-service/pull/4) | 2026-12-01 | The image format is detected from magic bytes (JPEG/PNG/GIF/WebP), not the declared Content-Type. Uploads are capped at 25 MB, all sync until M5. Each upload costs 2 DB round trips (reserve the id via `nextval` joined with the album check, then insert) plus 1 S3 put; M4 hi-lo removes the `nextval` trip. S3 failures return 503 `STORAGE_UNAVAILABLE` and DB failures return 503 `DATABASE_UNAVAILABLE`, both with `Retry-After: 1`. |
-| M6a — Containers (minimal) | In review | [#5](https://github.com/zhengyicoding/photo-album-service/pull/5) | | Moved before M7b (needed for chaos F1). One `docker/Dockerfile` with `ARG MODULE` instead of separate api and worker files. nginx 1.30 `resolve` re-resolves replica IPs after restarts. Uploads are streamed (`proxy_request_buffering off`) like the ALB does, and requests are retried on another replica only when the first could not be reached. The worker image builds, but the worker joins compose in M5/M6b. Slow-client protection (F9) beyond Tomcat's 10 s connection timeout is designed in M7b. |
+| M6a — Containers (minimal) | In review | [#5](https://github.com/zhengyicoding/photo-album-service/pull/5) | | Moved before M7b (needed for chaos F1). One `docker/Dockerfile` with `ARG MODULE` instead of separate api and worker files. nginx 1.30 `resolve` re-resolves replica IPs after restarts. Uploads are streamed (`proxy_request_buffering off`) like the ALB does, and requests are retried on another replica only when the first could not be reached. The worker image builds, but the worker joins compose in M5/M6b. Slow-client protection (F9) beyond Tomcat's 10 s connection timeout is designed in M7b. Compose `stop_grace_period: 30s` covers Spring's 20 s drain plus about 10 s of margin, and `docker/shutdown-drain-test.sh` shows an in-flight throttled upload completing during `docker compose stop`. Presigned URLs are signed for `album.aws.s3.public-endpoint` (`localhost:4566`, which the host can reach), while S3 calls go to `album.aws.endpoint` (`localstack:4566`). LocalStack signature validation is turned on (`S3_SKIP_SIGNATURE_VALIDATION=0`). See ARCHITECTURE.md "Presigned URLs". |
 | M7b — Chaos benchmark + baseline | Not started | | | `rubric.yaml` goes in its own PR before any tuning. |
 | M4 — Hi-lo + batching + Hikari | Not started | | | |
 | M5 — Sync/async routing + worker | Not started | | | |
 | M6b — Containers (complete) | Not started | | | |
 | M7 — Load test suite | Not started | | | |
-| M8 — Terraform on AWS | Not started | | | Ask before `apply`. |
-| M9 — CI/CD | Not started | | | |
+| M8 — Terraform on AWS | Not started | | | Ask before `apply`. The task security group allows inbound only from the ALB security group; public IPs, no open ports. |
+| M9 — CI/CD | Not started | | | Align ECS `stopTimeout`, ALB deregistration delay, and Spring shutdown timeout so rolling deploys drop zero requests. |
 | M10 — Scale + chaos on AWS | Not started | | | Costs money; ask first. |
 | M11 — Docs | Not started | | | |
 
@@ -78,7 +78,7 @@ Chaos scenario F1 ("kill one api instance, traffic routes around it") needs cont
 ### M6a — Containers, minimal (~1 day, moved earlier)
 - `docker/api.Dockerfile` and `docker/worker.Dockerfile`: multi-stage, Gradle build, then `eclipse-temurin:21-jre`, non-root user, `-XX:MaxRAMPercentage=75`, Boot layered jar.
 - Compose profile `app`: 2 api replicas behind an **nginx** (or Traefik) load balancer with passive health checks, so F1 can kill one replica.
-- Graceful shutdown (`server.shutdown=graceful`, 20 s timeout per phase) and server timeouts, since F9 depends on them.
+- Graceful shutdown (`server.shutdown=graceful`, 20 s timeout per phase) and server timeouts, since F9 depends on them. Compose `stop_grace_period: 30s`, proven by `docker/shutdown-drain-test.sh`.
 
 ### M7b — Chaos benchmark harness and frozen baseline (~4–5 days)
 - `chaos-bench/` module with these pieces:
@@ -119,6 +119,7 @@ Chaos scenario F1 ("kill one api instance, traffic routes around it") needs cont
 ### M8 — Terraform on AWS (~4 days, plan mode; ask before apply)
 - `infra/terraform/bootstrap` holds the remote-state bucket with S3-native locking, plus modules `network`, `ecs`, `rds`, `s3_sqs`, `observability`, all wired in `envs/dev`.
 - Network choice to recommend: **public-subnet tasks with public IPs and no NAT**, plus a free S3 gateway endpoint. This is the cheapest option; document the tradeoff against interface endpoints.
+- The task security group allows inbound only from the ALB security group; public IPs, no open ports.
 - `rds` with a `pg_stat_statements` parameter group and a Secrets Manager secret. `ecs` with least-privilege IAM roles, the ALB readiness health check, and autoscaling. `s3_sqs` with a staging lifecycle rule and the DLQ. `observability` with a dashboard and alarms. A $25 budget alarm.
 - AWS chaos injectors: ECS `StopTask`, RDS reboot, SG rule swap, and an SQS deny policy.
 
@@ -126,6 +127,7 @@ Chaos scenario F1 ("kill one api instance, traffic routes around it") needs cont
 
 ### M9 — CI/CD (~1.5 days)
 - GitHub OIDC role created in Terraform. `deploy.yml` builds and tests, pushes to ECR tagged with the SHA, renders the task definition, updates the services (min healthy 100%), and waits for stability.
+- Align ECS `stopTimeout`, ALB deregistration delay, and Spring shutdown timeout so rolling deploys drop zero requests.
 
 **Accept:** a merged PR deploys while a parallel Gatling run sees zero failed requests.
 
