@@ -31,8 +31,9 @@ This document describes the API **as implemented** on `main`. Sources: `api/.../
 | IDs | JSON integers (64-bit). Unique across all api replicas, but **not contiguous and not ordered by creation time**. They currently step by 1000 (1, 1001, 2001, …), and the M4 hi-lo allocator will hand out blocks per replica. Treat them as opaque. Values stay below 2^53 for the foreseeable future, so JavaScript can hold them safely. |
 | Timestamps | ISO-8601 in UTC with microsecond precision, e.g. `"2026-12-01T18:04:29.039262Z"`. |
 | `Location` header | Relative path on every `201`, e.g. `/albums/1001`. |
-| Request id | Every response carries `X-Request-Id`. A well-formed incoming `X-Request-Id` (1–64 chars of `A-Z a-z 0-9 . _ : -`) is echoed back; anything else, or no header, is replaced with a new UUID. The same id appears as `requestId` in the server's logs. Behind nginx, nginx sets its own id before the api sees the request. |
+| Request id | Every response carries `X-Request-Id`. A well-formed incoming `X-Request-Id` (1–64 chars of `A-Z a-z 0-9 . _ : -`) is echoed back; a malformed one is replaced with a new UUID. If none is sent, one is generated (by nginx when going through it, otherwise by the api). Clients' ids pass through nginx unchanged. The same id appears as `requestId` in the server's logs. |
 | Unknown JSON fields | Ignored. |
+| JSON types are strict | No scalar coercion: each value must already have its field's JSON type. Integer fields reject strings (`"1999"`), floats (`1999.9`, even `1999.0`), booleans and `""`. String fields reject numbers and booleans. A mismatch gets `400 MALFORMED_BODY`. `null` is accepted where a field is optional. |
 
 ---
 
@@ -54,8 +55,10 @@ This document describes the API **as implemented** on `main`. Sources: `api/.../
 |---|---|---|
 | `title` | string | required, not blank, ≤ 200 chars; stored as sent (not trimmed) |
 | `artist` | string | required, not blank, ≤ 200 chars; stored as sent |
-| `year` | integer | required, 1800–2100. Lenient: `"1999"` (string) and `1999.9` (float, truncated) are both accepted as `1999`. A non-numeric value gets `400 MALFORMED_BODY`. |
+| `year` | integer | required, 1800–2100. Must be a JSON integer: `"1999"` or `1999.9` gets `400 MALFORMED_BODY`. |
 | `description` | string or null | optional, ≤ 2000 chars |
+
+A JSON value of the wrong type (for example `"year": "1999"` or `"title": 123`) gets `400 MALFORMED_BODY`, not `VALIDATION_FAILED`: the body can't be read before validation runs.
 | `albumId`, `createdAt` | — | response only; ignored if sent |
 
 ### `POST /albums`: create an album
@@ -77,7 +80,7 @@ Content-Type: application/json
 |---|---|---|
 | 201 | — | Created |
 | 400 | `VALIDATION_FAILED` | A field breaks the rules above; `errors` lists every bad field |
-| 400 | `MALFORMED_BODY` | Body missing, not JSON, or a field has the wrong JSON type |
+| 400 | `MALFORMED_BODY` | Body missing, not JSON, or a field has the wrong JSON type (no coercion) |
 | 406 | `NOT_ACCEPTABLE` | `Accept` excludes JSON |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | `Content-Type` is not `application/json` |
 | 500 | `INTERNAL_ERROR` | Unexpected server error |
@@ -177,13 +180,30 @@ There is no optimistic concurrency (no ETag or version). Concurrent PUTs: last w
 HTTP/1.1 204
 ```
 
+The album and its `FAILED` photo rows are deleted together in one transaction. `FAILED` photos never have a stored object. Photos in any other status block the delete:
+
+```http
+HTTP/1.1 409
+Content-Type: application/problem+json
+
+{"detail":"Album 1001 has stored or in-progress photos and cannot be deleted","instance":"/albums/1001","status":409,"title":"Album has photos","code":"ALBUM_HAS_PHOTOS"}
+```
+
+| Photo statuses in the album | Result |
+|---|---|
+| none, or only `FAILED` | `204`; the `FAILED` rows are removed too |
+| any `PENDING` or `EXPIRING` (upload in progress or being cleaned up) | `409`. Transient: these resolve to `COMPLETED` or `FAILED` within about 45 s, so a retry can then succeed if they ended `FAILED`. |
+| any `COMPLETED` | `409`. Permanent for now: there is no photo delete endpoint ([Known gaps](#known-gaps-and-quirks)). |
+
 | Status | `code` | When |
 |---|---|---|
 | 204 | — | Deleted (no body) |
 | 400 | `BAD_REQUEST` | Non-integer id |
 | 404 | `ALBUM_NOT_FOUND` | No such album (including a second DELETE) |
-| 409 | `ALBUM_HAS_PHOTOS` | The album has at least one photo row, in any status. There is no photo delete endpoint yet, so such an album currently cannot be deleted; see [Known gaps](#known-gaps-and-quirks). |
+| 409 | `ALBUM_HAS_PHOTOS` | Some photo is `PENDING`, `EXPIRING`, or `COMPLETED` (see above). Nothing is deleted. |
 | 500, 503 | as above | |
+
+An upload racing with a delete either finishes first (its photo then blocks the delete → `409`) or loses and gets `404 ALBUM_NOT_FOUND`.
 
 Any other method on `/albums` or `/albums/{id}` returns `405 METHOD_NOT_ALLOWED`, with an `Allow` header (for example `Allow: DELETE, PUT, GET`).
 
@@ -231,6 +251,8 @@ So a text file sent to an unknown album gets `415`, not `404`.
 | 503 | `STORAGE_UNAVAILABLE` | S3 failed or timed out after SDK retries (`Retry-After: 1`) |
 | 503 | `DATABASE_UNAVAILABLE` | DB unreachable, pool exhausted, or query timed out (`Retry-After: 1`) |
 | 503 | `UPLOAD_EXPIRED` | The upload stalled long enough that the server abandoned it (`Retry-After: 1`) |
+
+An upload that loses a race with `DELETE /albums/{albumId}` returns `404 ALBUM_NOT_FOUND` and may leave a `staging/<photoId>` object behind. This is expected: staging objects are never served, and the staging lifecycle rule deletes them.
 
 How the server stores uploads (staging object → PENDING row → copy → COMPLETED) is described in [ARCHITECTURE.md "Sync upload ordering"](ARCHITECTURE.md). Clients only need the guarantees below.
 
@@ -339,7 +361,7 @@ Every error is `application/problem+json`:
 | `code` | Status | Meaning | Retry? |
 |---|---|---|---|
 | `VALIDATION_FAILED` | 400 | Body field or query parameter breaks a rule; see `errors` | No. Fix the input. |
-| `MALFORMED_BODY` | 400 | Body missing, not JSON, or wrong JSON type for a field | No |
+| `MALFORMED_BODY` | 400 | Body missing, not JSON, or wrong JSON type for a field (no coercion) | No |
 | `BAD_REQUEST` | 400 | Path or query value is not an integer, or the multipart `image` part is missing | No |
 | `EMPTY_IMAGE` | 400 | Uploaded file has 0 bytes | No |
 | `ALBUM_NOT_FOUND` | 404 | Album doesn't exist | No |
@@ -347,7 +369,7 @@ Every error is `application/problem+json`:
 | `NOT_FOUND` | 404 | No such path | No |
 | `METHOD_NOT_ALLOWED` | 405 | Method not supported on this path; see `Allow` | No |
 | `NOT_ACCEPTABLE` | 406 | `Accept` header excludes `application/json` | No |
-| `ALBUM_HAS_PHOTOS` | 409 | Album still has photos | No; nothing a client can do today ([gap](#known-gaps-and-quirks)) |
+| `ALBUM_HAS_PHOTOS` | 409 | Album has `PENDING`, `EXPIRING`, or `COMPLETED` photos | Only helps if the blockers were in-progress uploads: retry after about 45 s. With `COMPLETED` photos there's nothing a client can do today ([gap](#known-gaps-and-quirks)). |
 | `PAYLOAD_TOO_LARGE` | 413 | Upload over 25 MiB (or request over 26 MiB) | No |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | Request `Content-Type` not accepted by this endpoint | No |
 | `UNSUPPORTED_IMAGE_TYPE` | 415 | File isn't JPEG/PNG/GIF/WebP | No |
@@ -386,7 +408,7 @@ Errors produced by infrastructure in front of the app, such as nginx or the ALB 
 | `201 POST /albums` | The album is committed to the primary database. An immediate `GET /albums/{albumId}` from any replica returns it. The id is unique across replicas. |
 | `200 GET /albums/{id}` / list | Reflects committed data at the time of the read. |
 | `200 PUT /albums/{id}` | The replacement is committed; the body is the stored state. |
-| `204 DELETE /albums/{id}` | The album is gone; later GETs return `404`. |
+| `204 DELETE /albums/{id}` | The album and its `FAILED` photo rows are gone (one transaction); later GETs return `404`. No stored photo object was affected (only `FAILED` rows, which have none, can be deleted). |
 | `201 POST /albums/{id}/photos` | The photo row is `COMPLETED` and committed, and the object is stored at its final location with exactly the uploaded bytes. `GET` will return `COMPLETED` with a working URL (no delete endpoint exists). The returned `url` works for 15 minutes. |
 | `200 GET …/photos/{photoId}` with `COMPLETED` | The object exists; the URL works until it expires. A row never points a client at a missing object. |
 
@@ -408,10 +430,10 @@ Errors produced by infrastructure in front of the app, such as nginx or the ALB 
 - **Routing by size.** `photos.routing=sync-only|threshold` and `photos.sync-threshold-bytes` (default 1 MB). Uploads at or under the threshold behave as above (`201`). Larger uploads, or uploads with no `Content-Length` once they cross the threshold, are streamed to S3 and return:
   ```http
   HTTP/1.1 202
-  {"photoId": 3001, "status": "PROCESSING", "statusUrl": "/albums/1001/photos/3001"}
+  {"photoId": 3001, "status": "PENDING", "statusUrl": "/albums/1001/photos/3001"}
   ```
   The client then polls `statusUrl` (the existing `GET …/photos/{photoId}`) until `status` is `COMPLETED` (with `url`) or `FAILED`.
-- **Open question for M5:** SPEC's 202 body says `"PROCESSING"`, while `GET` reports the stored status `PENDING`. M5 must pick one name or document the mapping.
+- **One status vocabulary.** The 202 body and `GET` use the same names (`PENDING`, `EXPIRING`, `COMPLETED`, `FAILED`). There is no separate "PROCESSING" state.
 - **Worker.** A background worker validates the image, generates a thumbnail, copies it to the final key, and marks the photo `COMPLETED`. After repeated failures the message goes to the DLQ and the photo is marked `FAILED`. A 202'd photo should reach `COMPLETED` or `FAILED` within about 60 s under normal conditions.
 - **Bulkhead.** A per-replica cap on concurrent large uploads. When it's full: `503` with `Retry-After` (code to be defined, e.g. `UPLOADS_BUSY`).
 - **SQS unavailable.** A large upload returns `503`, and no `PENDING` row is left without a queued message.
@@ -421,8 +443,7 @@ Errors produced by infrastructure in front of the app, such as nginx or the ALB 
 
 ## Known gaps and quirks
 
-- **No photo deletion and no photo listing.** `DELETE /albums/{id}` returns `409 ALBUM_HAS_PHOTOS` as soon as an album has any photo row, including `FAILED` ones, so such albums can't be deleted at all today. `GET /albums/{id}/photos` returns `405`.
-- **Lenient `year`.** `"1999"` and `1999.9` are accepted and stored as `1999` (JSON coercion before validation).
+- **No photo deletion and no photo listing.** An album with any `COMPLETED` photo can't be deleted today (`409 ALBUM_HAS_PHOTOS`). `GET /albums/{id}/photos` returns `405`.
 - **Strings are not trimmed.** `"  Kind of Blue  "` is stored with its spaces; only all-whitespace values are rejected.
 - **No idempotency keys and no optimistic concurrency** (see [Retries](#retries-and-retry-after)).
 - **IDs** step by 1000 today and will be non-monotonic across replicas after M4.
@@ -435,13 +456,14 @@ Errors produced by infrastructure in front of the app, such as nginx or the ALB 
 
 | Area | SPEC.md | Implemented |
 |---|---|---|
-| Async uploads | `POST …/photos` returns `202 {photoId, status:"PROCESSING", statusUrl}` for large files (§4.1, §4.5) | Not yet. **Every** upload up to 25 MiB is synchronous and returns `201`. Planned for M5. |
-| Photo statuses | `PENDING`, `COMPLETED`, `FAILED` (§4.2, §4.5) | Adds `EXPIRING`, a transient cleanup state from the staging upload flow. The 202 body's `"PROCESSING"` isn't used yet. |
+| Async uploads | `POST …/photos` returns `202 {photoId, status:"PENDING", statusUrl}` for large files (§4.1, §4.5) | Not yet. **Every** upload up to 25 MiB is synchronous and returns `201`. Planned for M5. |
+| Photo statuses | `PENDING`, `COMPLETED`, `FAILED` (§4.2, §4.5) | Adds `EXPIRING`, a transient cleanup state from the staging upload flow. |
 | Album response | Only `POST` → `{albumId}` is specified | GET/PUT return the full album with `albumId` and `createdAt`. |
 | List response | `GET /albums?page=&size=` with no response shape | `{items, page, size, hasNext}`, no total count; defaults `page=0`, `size=20`, max `size=100`. |
 | Error body | RFC 7807 problem JSON | RFC 7807, plus a stable `code` extension and an `errors` array for validation failures. |
 | 503 + `Retry-After` | Specified only for a full bulkhead (§4.6) | Also returned for DB, S3 and abandoned-upload failures. The bulkhead itself isn't implemented yet (M5). |
-| Album delete | Not specified when photos exist | `409 ALBUM_HAS_PHOTOS`; no photo delete endpoint exists. |
+| Album delete | Not specified when photos exist | Deletes `FAILED` photo rows along with the album; `409 ALBUM_HAS_PHOTOS` if any photo is `PENDING`, `EXPIRING` or `COMPLETED`; no photo delete endpoint exists. |
+| JSON input | Not specified | Strict: no scalar coercion (`"1999"` for an integer → `400`). |
 | Upload validation | Not specified for sync uploads (the worker validates async ones, §4.5) | Format detected from magic bytes (JPEG/PNG/GIF/WebP) → `415`; empty → `400`; > 25 MiB → `413`. |
 | Album fields | `{title, artist, year, description}`, no rules | Rules as in [Album object](#album-object): lengths, `year` 1800–2100, `description` optional. |
 | Health | `liveness`, `readiness` (readiness checks the DB) | As specified, plus `/actuator/health/{db,s3,sqs}`, `/actuator/info` and `/actuator/metrics`. |

@@ -84,7 +84,7 @@ CloudWatch: logs, metrics, alarms, dashboard
 ### 4.1 API
 - `POST /albums` `{title, artist, year, description}` → 201 `{albumId}`
 - `GET /albums/{id}`, `GET /albums?page=&size=`, `PUT /albums/{id}`, `DELETE /albums/{id}`
-- `POST /albums/{id}/photos` (multipart `image`) → 201 `{photoId, url}` (sync) or 202 `{photoId, status: "PROCESSING", statusUrl}` (async)
+- `POST /albums/{id}/photos` (multipart `image`) → 201 `{photoId, url}` (sync) or 202 `{photoId, status: "PENDING", statusUrl}` (async)
 - `GET /albums/{id}/photos/{photoId}` → metadata + status + presigned URL when complete
 - `GET /actuator/health/liveness`, `/actuator/health/readiness` (readiness checks DB)
 - Errors as RFC 7807 problem JSON. Validation with Jakarta Validation.

@@ -108,9 +108,19 @@ class PhotoServiceTest {
 
   @Test
   void albumDeletedMidUploadIs404AndNothingIsCopied() {
+    // The repository maps the photo_album_id_fkey violation to AlbumNotFoundException.
     when(photos.insert(anyLong(), anyLong(), anyString(), anyLong(), anyString(), any()))
-        .thenThrow(new DataIntegrityViolationException("fk"));
+        .thenThrow(new AlbumNotFoundException(7));
     assertThatThrownBy(() -> service.upload(7, IMAGE)).isInstanceOf(AlbumNotFoundException.class);
+    verify(store, never()).copy(anyString(), anyString());
+  }
+
+  @Test
+  void unrelatedIntegrityErrorOnInsertSurfaces() {
+    DataIntegrityViolationException duplicate = new DataIntegrityViolationException("photo_pkey");
+    when(photos.insert(anyLong(), anyLong(), anyString(), anyLong(), anyString(), any()))
+        .thenThrow(duplicate);
+    assertThatThrownBy(() -> service.upload(7, IMAGE)).isSameAs(duplicate);
     verify(store, never()).copy(anyString(), anyString());
   }
 

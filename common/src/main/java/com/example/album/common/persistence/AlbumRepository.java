@@ -10,6 +10,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Album persistence on plain JdbcTemplate. Every operation is a single statement (one DB round
@@ -26,9 +28,11 @@ public class AlbumRepository {
   private static final RowMapper<Album> ROW_MAPPER = AlbumRepository::mapRow;
 
   private final JdbcTemplate jdbc;
+  private final TransactionTemplate tx;
 
-  public AlbumRepository(JdbcTemplate jdbc) {
+  public AlbumRepository(JdbcTemplate jdbc, PlatformTransactionManager txManager) {
     this.jdbc = jdbc;
+    this.tx = new TransactionTemplate(txManager);
   }
 
   public Album insert(AlbumFields fields) {
@@ -78,17 +82,47 @@ public class AlbumRepository {
   }
 
   /**
-   * Deletes an album.
+   * Deletes an album and its FAILED photo rows (which have no S3 object), in one transaction.
+   *
+   * <p>The album row is locked first ({@code FOR UPDATE}). A concurrent upload's photo INSERT needs
+   * a key-share lock on the album row for its foreign key, so it either committed before the lock
+   * (and is seen by the check below, giving 409) or waits and then fails its FK check (the upload
+   * gets 404).
    *
    * @return false if no album has this id
-   * @throws AlbumInUseException if the album still has photos
+   * @throws AlbumInUseException if any photo is PENDING, EXPIRING, or COMPLETED
    */
   public boolean delete(long id) {
-    try {
-      return jdbc.update("DELETE FROM album WHERE id = ?", id) > 0;
-    } catch (DataIntegrityViolationException e) {
-      throw new AlbumInUseException(id, e);
-    }
+    Boolean deleted =
+        tx.execute(
+            status -> {
+              if (jdbc.queryForList("SELECT id FROM album WHERE id = ? FOR UPDATE", Long.class, id)
+                  .isEmpty()) {
+                return false;
+              }
+              Boolean blocked =
+                  jdbc.queryForObject(
+                      "SELECT EXISTS (SELECT 1 FROM photo WHERE album_id = ? AND status <> 'FAILED')",
+                      Boolean.class,
+                      id);
+              if (Boolean.TRUE.equals(blocked)) {
+                throw new AlbumInUseException(id);
+              }
+              jdbc.update("DELETE FROM photo WHERE album_id = ? AND status = 'FAILED'", id);
+              try {
+                jdbc.update("DELETE FROM album WHERE id = ?", id);
+              } catch (DataIntegrityViolationException e) {
+                // Unreachable while we hold FOR UPDATE (a new photo INSERT's FK check would wait
+                // on it), but if a photo row ever slips in, it is a 409, not a 500. Only this FK.
+                if (ConstraintViolations.isForeignKeyViolation(
+                    e, ConstraintViolations.PHOTO_ALBUM_FK)) {
+                  throw new AlbumInUseException(id, e);
+                }
+                throw e;
+              }
+              return true;
+            });
+    return Boolean.TRUE.equals(deleted);
   }
 
   private static Album mapRow(ResultSet rs, int rowNum) throws SQLException {

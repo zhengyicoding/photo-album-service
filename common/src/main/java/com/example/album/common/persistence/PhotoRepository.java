@@ -1,5 +1,6 @@
 package com.example.album.common.persistence;
 
+import com.example.album.common.domain.AlbumNotFoundException;
 import com.example.album.common.domain.Photo;
 import com.example.album.common.domain.PhotoStatus;
 import java.sql.ResultSet;
@@ -7,6 +8,7 @@ import java.sql.SQLException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -42,23 +44,33 @@ public class PhotoRepository {
   /**
    * Inserts a photo row with an id from {@link #reserveIdForAlbum}.
    *
-   * @throws org.springframework.dao.DataIntegrityViolationException if the album was deleted after
-   *     the id was reserved
+   * @throws AlbumNotFoundException if the album was deleted after the id was reserved (the {@code
+   *     photo_album_id_fkey} violation, and only that one)
    */
   public Photo insert(
       long id, long albumId, String s3Key, long sizeBytes, String contentType, PhotoStatus status) {
-    Photo photo =
-        jdbc.queryForObject(
-            "INSERT INTO photo (id, album_id, s3_key, size_bytes, content_type, status)"
-                + " VALUES (?, ?, ?, ?, ?, ?) RETURNING "
-                + COLUMNS,
-            ROW_MAPPER,
-            id,
-            albumId,
-            s3Key,
-            sizeBytes,
-            contentType,
-            status.name());
+    Photo photo;
+    try {
+      photo =
+          jdbc.queryForObject(
+              "INSERT INTO photo (id, album_id, s3_key, size_bytes, content_type, status)"
+                  + " VALUES (?, ?, ?, ?, ?, ?) RETURNING "
+                  + COLUMNS,
+              ROW_MAPPER,
+              id,
+              albumId,
+              s3Key,
+              sizeBytes,
+              contentType,
+              status.name());
+    } catch (DataIntegrityViolationException e) {
+      if (ConstraintViolations.isForeignKeyViolation(e, ConstraintViolations.PHOTO_ALBUM_FK)) {
+        // The album was deleted after reserveIdForAlbum: either committed before this INSERT, or
+        // in flight, in which case the FK check waited for the delete to commit. No row written.
+        throw new AlbumNotFoundException(albumId);
+      }
+      throw e; // any other integrity error is a bug: let it surface
+    }
     if (photo == null) {
       throw new IllegalStateException("INSERT ... RETURNING produced no row");
     }
