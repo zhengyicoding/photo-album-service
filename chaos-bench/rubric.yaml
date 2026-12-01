@@ -58,15 +58,21 @@ definitions:
   measurement:
     latency: client_observed          # request start -> full response body received
     # Large uploads are scored END-TO-END, not by response time, so a 202 can't earn points just
-    # by answering earlier:
+    # by answering earlier. Both ends are read from the load driver's own clock (no server
+    # timestamps, so no cross-host clock skew):
     #   end_to_end = t_completed - t_request_start, where t_completed is
     #     - for a 201: the time the response was received (201 means COMPLETED and committed);
-    #     - for a 202: the photo row's updated_at when it became COMPLETED (read by the auditor;
-    #       client and DB clocks are the same host locally, NTP-synced on AWS; skew is recorded).
-    #   A large upload that never reaches COMPLETED (error response, FAILED, or still not
-    #   COMPLETED at audit time) has end_to_end = infinity.
+    #     - for a 202: the time the load driver FIRST OBSERVES status COMPLETED by polling
+    #       GET statusUrl every completion_poll_interval_ms, starting when the 202 is received.
+    #   A large upload that never reaches COMPLETED (error response, FAILED, or not yet COMPLETED
+    #   when the audit starts) has end_to_end = infinity.
     # accept_latency = request start -> 201/202 response; reported for large uploads, never scored.
     large_upload_scored_metric: end_to_end
+    completion_poll_interval_ms: 100
+    # Poll requests are measurement traffic, not standard-mix requests: they are never in an
+    # error-rate denominator or a latency percentile. A poll that errors or times out is simply
+    # followed by the next poll; polling stops at COMPLETED, FAILED, or audit start. Each poll is a
+    # single attempt with the standard client timeout and no retries.
     percentiles_reported: [p50, p95, p99, max]   # per endpoint class, per window, always
     # Timestamps are the request's start time unless a criterion says otherwise.
     bucket_seconds: 1
@@ -392,8 +398,9 @@ scenarios:
                COMPLETED at audit time (valid images; FAILED does not count)"
       - id: F6.redelivery_time
         points: 3
-        rule: "p99 of (time COMPLETED - time of the 202) for those photos ≤ 180 s
-               (visibility timeout 120 s + 60 s)"
+        rule: "p99 of (t_completed - time the 202 was received) for those photos ≤ 180 s
+               (visibility timeout 120 s + 60 s), with t_completed observed by the load
+               driver's polling as in definitions.measurement (load-driver clock only)"
     # The audit (no_duplicates) covers "no duplicates".
 
   F7:

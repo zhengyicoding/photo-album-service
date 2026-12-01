@@ -54,10 +54,12 @@ The core score is the like-for-like number for before/after comparisons, so addi
 
 **F2** fast-503 bound: **p99 ≤ 1000 ms**.
 
-**Large uploads** are scored end to end:
+**Large uploads** are scored end to end, using only the load driver's clock:
 - For a 201, end-to-end time is the response time, because a 201 means COMPLETED.
-- For a 202, it is the time the row became COMPLETED.
+- For a 202, it ends when the load driver **first observes `status: COMPLETED`** by polling `GET statusUrl` **every 100 ms** (`completion_poll_interval_ms`).
 - A large upload that never completes counts as infinite.
+- Poll requests are measurement traffic and never enter error rates or percentiles.
+- F6's redelivery time uses the same polling.
 - Accept latency (time to the 201/202) is reported, not scored, so M5's 202 can't earn points just by changing semantics.
 
 **Percentiles.** p50, p95, p99 and max are reported for every endpoint class and window. Every latency threshold uses p99; none uses p95.
@@ -90,6 +92,7 @@ The core score is the like-for-like number for before/after comparisons, so addi
 These changed between the first draft of v1 and the version merged. They are recorded here because the draft was public in PR #9.
 - **F2 fast-503 bound: 2500 ms → 1000 ms (p99).** The draft's 2500 ms sat just above current behavior (Hikari's 2000 ms `connectionTimeout`), so the untuned baseline would pass by construction. 1000 ms is met by a real fail-fast mechanism (for example a circuit breaker or a short pool timeout) but not by waiting out the pool timeout.
 - **Large-upload SLO now measured end to end (POST → COMPLETED)**, not as response time. Otherwise M5's 202 would earn the points just by answering before the work is done. Accept latency is still reported, unscored.
+- **End-to-end end time is client-observed.** An earlier review draft took a 202's end time from the row's `updated_at`, which mixes the client's and the DB's clocks and skews on AWS. The end time is now when the load driver first sees `COMPLETED` via `GET`, polling every 100 ms (`completion_poll_interval_ms: 100`); for a 201 it is still the response time. F6's redelivery time uses the same polling, because it had the same mixed-clock problem.
 - **Core score added.** Every report includes the score on the 110-point core (F5/F6 excluded) in addition to the full score, for like-for-like comparisons across routing modes.
 - **F1 error rate: ≤ 1% → < 1%,** to match SPEC's strict "< 1%". The spike-duration bound (≤ 5 s) was already present and is now named `F1.spike_duration`.
 - **F9:** it is now explicit that the error-rate and latency criteria cover only non-slow traffic, and the slow clients are scored only by `F9.threads_reclaimed`.
