@@ -151,10 +151,25 @@ public final class ChaosBench {
         for (int i = 0; i < runs; i++) {
           for (int attempt = 0; ; attempt++) {
             int runIndex = i;
+            String resetNote = null;
+            if (calibrate) {
+              // Calibration runs start from a fresh stack each, so no run inherits another's
+              // backlog.
+              Seeder.Seeded fresh = resetStack(compose, health, baseUrl, seedCount);
+              runner.resetData(fresh.albumIds(), fresh.rows());
+              resetNote =
+                  "stack reset before this run (down -v, up), reseeded "
+                      + fresh.albumIds().size()
+                      + " albums";
+              Out.info("T1 run %d: %s", i, resetNote);
+            }
             RunData d =
                 s.equals("T1")
                     ? runner.runT1(runIndex, scorer::lastStepPasses)
                     : runner.run(s, runIndex);
+            if (resetNote != null) {
+              d = d.withNote(resetNote);
+            }
             Scorer.RunScore rs = scorer.scoreRun(d);
             if (rs.invalid() && attempt < MAX_INVALID_RERUNS) {
               Out.info("%s run %s INVALID (%s); re-running", s, i, rs.gate());
@@ -215,6 +230,23 @@ public final class ChaosBench {
           t1, median, ref, 2 * ref, id);
     }
     System.exit(0);
+  }
+
+  /** down -v, up, wait for readiness, reseed. Throws if the fresh stack doesn't come up. */
+  private static Seeder.Seeded resetStack(
+      Compose compose, HealthProbe health, String baseUrl, int seedCount) throws Exception {
+    Compose.Result down = compose.run(Duration.ofMinutes(5), "down", "-v");
+    if (down.exitCode() != 0) {
+      throw new IllegalStateException("down -v failed: " + down.output());
+    }
+    Compose.Result up = compose.run(Duration.ofMinutes(10), "up", "-d", "--wait");
+    if (up.exitCode() != 0) {
+      throw new IllegalStateException("up failed: " + up.output());
+    }
+    if (!health.awaitReady(Duration.ofMinutes(2)).ready()) {
+      throw new IllegalStateException("Fresh stack not ready within 2 min");
+    }
+    return Seeder.seed(baseUrl, seedCount);
   }
 
   private static String git(Path dir, String... args) {

@@ -18,6 +18,8 @@ import com.example.album.chaos.log.Event;
 import com.example.album.chaos.log.NdjsonLog;
 import com.example.album.chaos.log.RequestRecord;
 import com.example.album.chaos.log.SlowClientRecord;
+import com.example.album.chaos.quiesce.ApiProbe;
+import com.example.album.chaos.quiesce.Quiescer;
 import com.example.album.chaos.rubric.Rubric;
 import com.example.album.chaos.score.RunData;
 import eu.rekawek.toxiproxy.ToxiproxyClient;
@@ -51,10 +53,11 @@ public final class ScenarioRunner {
   private final Compose compose;
   private final HealthProbe health;
   private final ToxiproxyClient toxiproxy;
-  private final List<Long> albums;
-  private final List<RequestRecord> seedRows;
-  private final com.example.album.chaos.audit.UploadLedger ledger =
+  private volatile List<Long> albums;
+  private volatile List<RequestRecord> seedRows;
+  private volatile com.example.album.chaos.audit.UploadLedger ledger =
       new com.example.album.chaos.audit.UploadLedger(System.currentTimeMillis());
+  private final Quiescer quiescer;
 
   public ScenarioRunner(
       Rubric rubric,
@@ -71,6 +74,22 @@ public final class ScenarioRunner {
     this.toxiproxy = toxiproxy;
     this.albums = albums;
     this.seedRows = seedRows;
+    this.quiescer =
+        new Quiescer(
+            new ApiProbe(
+                compose, REPLICAS, "jdbc:postgresql://localhost:5433/album", "album", "album"),
+            QUIESCE_TIMEOUT,
+            Duration.ofSeconds(1));
+  }
+
+  /** Quiesce budget between runs; hitting it is recorded as a finding, then the next run starts. */
+  public static final Duration QUIESCE_TIMEOUT = Duration.ofMinutes(3);
+
+  /** After a stack reset: new seed data, and a ledger that starts now (the old DB is gone). */
+  public void resetData(List<Long> albums, List<RequestRecord> seedRows) {
+    this.albums = List.copyOf(albums);
+    this.seedRows = List.copyOf(seedRows);
+    this.ledger = new com.example.album.chaos.audit.UploadLedger(System.currentTimeMillis());
   }
 
   /** The reference rate a run uses: the rubric's, or the fixed quick rate. */
@@ -138,7 +157,9 @@ public final class ScenarioRunner {
               null,
               before,
               null,
-              false);
+              false,
+              null,
+              List.of());
       if (!stepPasses.test(sofar)) {
         break;
       }
@@ -341,7 +362,18 @@ public final class ScenarioRunner {
     writeJson(dir.resolve("audit.json"), audit);
     writeJson(dir.resolve("events.json"), events);
     writeJson(dir.resolve("health.json"), Map.of("before", before, "after", after));
-    return new RunData(id, rows, slow, events, steps, window, exits, audit, before, after, false);
+    // Run isolation: the next run starts only once this one's work has drained from the server.
+    // After the audit, so waiting can never mask an unresolved row the audit should see.
+    Quiescer.Result quiesce = quiescer.await();
+    if (quiesce.quiesced()) {
+      Out.info("%s: quiesced in %.1f s", id, quiesce.millis() / 1000.0);
+    } else {
+      Out.info("%s: FINDING: %s", id, quiesce.finding());
+    }
+    writeJson(dir.resolve("quiesce.json"), quiesce);
+    return new RunData(
+        id, rows, slow, events, steps, window, exits, audit, before, after, false, quiesce,
+        List.of());
   }
 
   private static void writeJson(Path file, Object value) {
@@ -355,7 +387,8 @@ public final class ScenarioRunner {
 
   private RunData notRun(String id, HealthProbe.Result before) {
     return new RunData(
-        id, List.of(), List.of(), Map.of(), List.of(), null, 0, null, before, null, true);
+        id, List.of(), List.of(), Map.of(), List.of(), null, 0, null, before, null, true, null,
+        List.of());
   }
 
   // ---- load plumbing

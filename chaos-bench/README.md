@@ -36,12 +36,20 @@ Each scenario run goes through these steps:
 3. Run out the post-fault window, then stop and drain the load.
 4. Wait until `max(t_fault_stop + 55 s, t_last_response + 15 s)`, then audit.
 5. Probe readiness again.
+6. **Quiesce** before the next run starts. Wait (up to 3 min) until every replica reports at most 1 busy Tomcat thread (the probe's own request) and 0 active Hikari connections, and no photo row is PENDING or EXPIRING. The time to quiesce is recorded per run in `report.md`, `report.json` (`isolation`) and `quiesce.json`. If the timeout is hit, the report records a **FINDING** and the next run starts anyway.
+
+   Quiesce comes after the audit on purpose: waiting for in-flight rows to clear before auditing would hide exactly what `nothing_in_flight` checks for. It exists because under overload the server can keep processing requests whose clients already timed out, about 110 s later in calibration `20261201T220550Z`, and that work would otherwise leak into the next run.
+
+   The quiesce probe reads `tomcat.threads.busy`, which Boot only publishes with `SERVER_TOMCAT_MBEANREGISTRY_ENABLED=true`. The chaos compose override sets it; that's configuration, not a code change.
+
+**Calibration isolation:** `--calibrate` resets the stack (`down -v`, `up`, reseed) before **each** of its three T1 runs, so no run inherits another's backlog or data. Each run's report records a note saying so.
 
 | Package | Role |
 |---|---|
 | `load` | Embedded Gatling: open-model constant-rate injection of the §6.1 mix (seeded op feeder), the F7 spike, the F8 flood, and 202 completion polling every 100 ms |
 | `faults` | `ToxiproxyFault` (F2–F4), `ComposeKillFault` (F1), `SlowClients` (F9, raw sockets at 1 KiB/s), `ContainerWatch` (F7 `no_crash`) |
-| `audit` | The 7 rubric checks against Postgres, S3 and the request log. Never retries; an auditor that can't finish makes the run INVALID. |
+| `audit` | The 7 rubric checks against Postgres, S3 and the request log. Never retries; an auditor that can't finish makes the run INVALID. `no_duplicates` attributes rows across the whole invocation (`UploadLedger`). |
+| `quiesce` | Run isolation between runs (see "What a run does") |
 | `score` | `Metrics` and `Scorer`: every number comes from the rubric's `threshold:` blocks |
 | `report` | `reports/<id>/report.md` and `report.json`, plus per-run `requests.ndjson`, `slow_clients.ndjson`, `events.json`, `audit.json`, `health.json` |
 

@@ -34,5 +34,8 @@ services:
     environment:
       DB_URL: jdbc:postgresql://toxiproxy:15432/album
       ALBUM_AWS_ENDPOINT: http://toxiproxy:14566
+      # Publishes tomcat.threads.busy (off by default in Boot), which the harness's quiesce step
+      # reads between runs. Configuration only; no service code changes.
+      SERVER_TOMCAT_MBEANREGISTRY_ENABLED: "true"
 
   api-2: *chaos-api

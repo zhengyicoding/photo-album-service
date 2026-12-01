@@ -125,7 +125,9 @@ class ScorerTest {
             TestRuns.passedAudit(),
             TestRuns.ready(),
             TestRuns.ready(),
-            false);
+            false,
+            null,
+            List.of());
     assertThat(scorer.lastStepPasses(run)).isTrue();
     List<RequestRecord> under = new ArrayList<>(rows("album_get", from, 4174, 0, 5));
     under.addAll(rows("small_upload", from + 5, 100, 0, 50));
@@ -141,7 +143,9 @@ class ScorerTest {
             TestRuns.passedAudit(),
             TestRuns.ready(),
             TestRuns.ready(),
-            false);
+            false,
+            null,
+            List.of());
     assertThat(scorer.lastStepPasses(run2)).isFalse();
   }
 
@@ -286,7 +290,9 @@ class ScorerTest {
             TestRuns.passedAudit(),
             TestRuns.ready(),
             TestRuns.ready(),
-            false);
+            false,
+            null,
+            List.of());
     Scorer.RunScore s = scorer.scoreRun(run);
     assertThat(criterion(s, "L1.large_upload").thresholds().get(0).measured()).isInfinite();
   }
