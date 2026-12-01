@@ -12,6 +12,8 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -122,6 +124,62 @@ class AlbumApiIntegrationTest {
     void wrongJsonTypeIs400() {
       Response r = postJson("/albums", "{\"title\":\"T\",\"artist\":\"A\",\"year\":\"soon\"}");
       assertProblem(r, 400, "MALFORMED_BODY");
+    }
+
+    /** No scalar coercion: each value must already have its field's JSON type. */
+    @ParameterizedTest
+    @ValueSource(
+        strings = {
+          "\"year\":\"1999\"", // string -> integer
+          "\"year\":1999.9", // float -> integer (truncation)
+          "\"year\":1999.0", // float with zero fraction is still a float
+          "\"year\":\"\"", // empty string -> integer
+          "\"year\":true", // boolean -> integer
+          "\"year\":[1999]", // array -> integer
+          "\"title\":123", // integer -> string
+          "\"title\":1.5", // float -> string
+          "\"title\":true", // boolean -> string
+          "\"description\":42" // integer -> optional string
+        })
+    void scalarCoercionIsRejected(String override) {
+      String field = override.substring(1, override.indexOf('"', 1));
+      String body = "{" + override + base(field) + "}";
+      Response r = postJson("/albums", body);
+      assertProblem(r, 400, "MALFORMED_BODY");
+      assertThat(get("/albums").<List<Object>>json("$.items")).isEmpty();
+    }
+
+    @Test
+    void strictTypesStillAcceptCorrectlyTypedValuesAndNulls() {
+      Response r =
+          postJson(
+              "/albums", "{\"title\":\"T\",\"artist\":\"A\",\"year\":1999,\"description\":null}");
+      assertThat(r.status()).isEqualTo(201);
+      assertThat(get("/albums/" + r.jsonLong("$.albumId")).<Integer>json("$.year")).isEqualTo(1999);
+    }
+
+    @Test
+    void putAlsoRejectsCoercion() {
+      long id = createAlbum("strict put");
+      assertProblem(
+          putJson("/albums/" + id, "{\"title\":\"T\",\"artist\":\"A\",\"year\":\"2001\"}"),
+          400,
+          "MALFORMED_BODY");
+    }
+
+    /** The other fields of a valid album, omitting {@code field}. */
+    static String base(String field) {
+      StringBuilder sb = new StringBuilder();
+      if (!field.equals("title")) {
+        sb.append(",\"title\":\"T\"");
+      }
+      if (!field.equals("artist")) {
+        sb.append(",\"artist\":\"A\"");
+      }
+      if (!field.equals("year")) {
+        sb.append(",\"year\":2000");
+      }
+      return sb.toString();
     }
 
     @Test
@@ -287,15 +345,46 @@ class AlbumApiIntegrationTest {
           send(HttpMethod.DELETE, "/albums/987654321", null, null), 404, "ALBUM_NOT_FOUND");
     }
 
-    @Test
-    void albumWithPhotosIs409() {
-      long id = createAlbum("has photos");
+    void addPhoto(long albumId, String status) {
       jdbc.update(
           "INSERT INTO photo (album_id, s3_key, size_bytes, content_type, status)"
-              + " VALUES (?, 'photos/x', 1, 'image/jpeg', 'COMPLETED')",
-          id);
-      assertProblem(send(HttpMethod.DELETE, "/albums/" + id, null, null), 409, "ALBUM_HAS_PHOTOS");
+              + " VALUES (?, 'photos/x', 1, 'image/jpeg', ?)",
+          albumId,
+          status);
+    }
+
+    long photoRows(long albumId) {
+      Long n =
+          jdbc.queryForObject("SELECT count(*) FROM photo WHERE album_id = ?", Long.class, albumId);
+      return n == null ? 0 : n;
+    }
+
+    @Test
+    void albumWithOnlyFailedPhotosIsDeletedWithThem() {
+      long id = createAlbum("only failed");
+      addPhoto(id, "FAILED");
+      addPhoto(id, "FAILED");
+      assertThat(send(HttpMethod.DELETE, "/albums/" + id, null, null).status()).isEqualTo(204);
+      assertProblem(get("/albums/" + id), 404, "ALBUM_NOT_FOUND");
+      assertThat(photoRows(id)).isZero();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"PENDING", "EXPIRING", "COMPLETED"})
+    void albumWithNonFailedPhotoIs409AndNothingIsDeleted(String status) {
+      long id = createAlbum("blocked by " + status);
+      addPhoto(id, "FAILED");
+      addPhoto(id, status);
+
+      Response r = send(HttpMethod.DELETE, "/albums/" + id, null, null);
+      assertProblem(r, 409, "ALBUM_HAS_PHOTOS");
+      assertThat(r.<String>json("$.detail"))
+          .isEqualTo("Album " + id + " has stored or in-progress photos and cannot be deleted")
+          .doesNotContainIgnoringCase("delete them");
+
+      // The transaction rolled back: the album and both photo rows (even the FAILED one) remain.
       assertThat(get("/albums/" + id).status()).isEqualTo(200);
+      assertThat(photoRows(id)).isEqualTo(2);
     }
   }
 

@@ -31,6 +31,15 @@ URL=$(curl -sf "$BASE/albums/$ALBUM/photos/$PHOTO" | json '["url"]')
 curl -sf "$URL" -o "$TMP/back.png"
 cmp -s "$TMP/p.png" "$TMP/back.png" || fail "downloaded bytes differ"
 
+echo "client X-Request-Id is echoed through nginx"
+RID="smoke-$(python3 -c 'import uuid; print(uuid.uuid4().hex[:12])')"
+GOT=$(curl -sf -D - -o /dev/null -H "X-Request-Id: $RID" "$BASE/albums/$ALBUM" | tr -d '\r' \
+  | awk -F': ' 'tolower($1) == "x-request-id" {print $2}')
+[ "$GOT" = "$RID" ] || fail "sent X-Request-Id $RID, got '${GOT}'"
+GEN=$(curl -sf -D - -o /dev/null "$BASE/albums/$ALBUM" | tr -d '\r' \
+  | awk -F': ' 'tolower($1) == "x-request-id" {print $2}')
+[ -n "$GEN" ] || fail "no X-Request-Id generated when none was sent"
+
 echo "both replicas serve traffic"
 for i in $(seq 1 10); do curl -sf "$BASE/albums/$ALBUM" > /dev/null || fail "read $i failed"; done
 
