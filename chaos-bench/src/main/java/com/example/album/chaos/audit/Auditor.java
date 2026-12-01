@@ -87,17 +87,9 @@ public final class Auditor implements AutoCloseable {
    *
    * @param rows every request row of the scenario run (all kinds); seed and standard-mix creates
    *     and uploads are audited
-   * @param runStartMs start of the scenario run (for the duplicate check's created_at window)
+   * @param ledger every upload of this invocation so far, including this run's (no_duplicates)
    */
-  public AuditResult audit(List<RequestRecord> rows, long runStartMs) {
-    return audit(rows, runStartMs, 0);
-  }
-
-  /**
-   * Runs every check once, counting {@code otherUploadRequests} (F9 slow-client uploads, which are
-   * not request-log rows) as upload requests that may each have created one photo row.
-   */
-  public AuditResult audit(List<RequestRecord> rows, long runStartMs, long otherUploadRequests) {
+  public AuditResult audit(List<RequestRecord> rows, UploadLedger ledger) {
     try (Connection db =
         DriverManager.getConnection(target.jdbcUrl(), target.dbUser(), target.dbPassword())) {
       db.setReadOnly(true);
@@ -110,7 +102,7 @@ public final class Auditor implements AutoCloseable {
       checks.add(acceptedUploadsFinal(db, rows));
       checks.add(nothingInFlight(db));
       checks.add(finalKeysMatchCompleted(finalKeys, completedKeys));
-      checks.add(noDuplicates(db, rows, runStartMs, otherUploadRequests));
+      checks.add(noDuplicates(db, ledger));
       checks.add(rowsReferenceAlbums(db));
       return new AuditResult(false, null, checks);
     } catch (SQLException | RuntimeException e) {
@@ -254,34 +246,60 @@ public final class Auditor implements AutoCloseable {
         bad);
   }
 
-  AuditResult.Check noDuplicates(
-      Connection db, List<RequestRecord> rows, long runStartMs, long otherUploadRequests)
-      throws SQLException {
+  /**
+   * No two rows for one upload request. Without request ids in the DB, rows are attributed to the
+   * whole invocation (UploadLedger): (1) no photo id may be returned to two requests; (2) rows
+   * created since the invocation started that no response claimed may number at most the uploads
+   * that never got a photo id back (timeouts, 5xx, slow clients), since each of those can have
+   * created at most one row, possibly long after its client gave up.
+   */
+  AuditResult.Check noDuplicates(Connection db, UploadLedger ledger) throws SQLException {
     List<String> bad = new ArrayList<>();
-    Set<Long> seen = new HashSet<>();
-    long uploadRequests = otherUploadRequests;
-    for (RequestRecord r : uploads(rows)) {
-      uploadRequests++;
-      if (r.photoId() != null && !seen.add(r.photoId())) {
+    Set<Long> claimed = new HashSet<>();
+    for (RequestRecord r : ledger.uploads()) {
+      if (r.photoId() != null && !claimed.add(r.photoId()) && bad.size() < MAX_EXAMPLES) {
         bad.add("photo id " + r.photoId() + " returned to two requests");
       }
     }
-    long created;
-    try (PreparedStatement ps =
-        db.prepareStatement("SELECT count(*) FROM photo WHERE created_at >= ?")) {
-      ps.setTimestamp(1, new Timestamp(runStartMs));
+    long created = 0;
+    long unclaimed = 0;
+    List<Long> unclaimedExamples = new ArrayList<>();
+    try (PreparedStatement ps = db.prepareStatement("SELECT id FROM photo WHERE created_at >= ?")) {
+      ps.setTimestamp(1, new Timestamp(ledger.sinceMs()));
       try (ResultSet rs = ps.executeQuery()) {
-        rs.next();
-        created = rs.getLong(1);
+        while (rs.next()) {
+          created++;
+          long id = rs.getLong(1);
+          if (!claimed.contains(id)) {
+            unclaimed++;
+            if (unclaimedExamples.size() < MAX_EXAMPLES) {
+              unclaimedExamples.add(id);
+            }
+          }
+        }
       }
     }
-    if (created > uploadRequests) {
-      bad.add(created + " photo rows created for " + uploadRequests + " upload requests");
+    long capacity = ledger.unclaimedCapacity();
+    if (unclaimed > capacity) {
+      bad.add(
+          unclaimed
+              + " rows no response claimed (e.g. "
+              + unclaimedExamples
+              + ") but only "
+              + capacity
+              + " uploads without a photo id");
     }
     return check(
         "no_duplicates",
         bad.isEmpty(),
-        uploadRequests + " upload requests, " + created + " rows created",
+        ledger.requests()
+            + " upload requests this invocation, "
+            + created
+            + " rows created, "
+            + unclaimed
+            + " unclaimed ≤ "
+            + capacity
+            + " uploads without a photo id",
         bad);
   }
 

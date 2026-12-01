@@ -118,8 +118,15 @@ class AuditorIntegrationTest {
                 PG.getPassword(),
                 LS.getEndpoint().toString(),
                 "album-photos"))) {
-      return a.audit(rows, 0);
+      return a.audit(rows, ledger(rows));
     }
+  }
+
+  /** A ledger holding this run's uploads (and optionally earlier ones). */
+  static UploadLedger ledger(List<RequestRecord> rows) {
+    UploadLedger l = new UploadLedger(0);
+    l.add(rows, 0);
+    return l;
   }
 
   static AuditResult.Check check(AuditResult r, String id) {
@@ -236,6 +243,79 @@ class AuditorIntegrationTest {
     assertThat(check(audit(rows), "no_duplicates").passed()).isFalse();
   }
 
+  RequestRecord timedOutUpload(long albumId) {
+    return new RequestRecord(
+        RequestRecord.Kind.STANDARD_MIX,
+        "large_upload",
+        "late",
+        0,
+        10_000,
+        null,
+        RequestRecord.NO_RESPONSE,
+        RequestRecord.TIMEOUT,
+        false,
+        null,
+        albumId,
+        null,
+        6_484_128L,
+        null,
+        null);
+  }
+
+  void insertCompletedPhoto(long photoId) throws Exception {
+    sql(
+        "INSERT INTO photo (id, album_id, s3_key, size_bytes, content_type, status) VALUES ("
+            + photoId
+            + ", 1001, 'photos/1001/"
+            + photoId
+            + "', 10, 'image/png', 'COMPLETED')");
+    s3.putObject(
+        b -> b.bucket("album-photos").key("photos/1001/" + photoId), RequestBody.fromString("x"));
+  }
+
+  /**
+   * The calibration case (report 20261201T220550Z): an upload timed out at the client in one run
+   * and the server created its row ~110 s later, during the next run. That row is claimed by no
+   * response, but an earlier upload without a photo id accounts for it: not a duplicate.
+   */
+  @Test
+  void lateRowFromAnEarlierTimedOutUploadIsNotADuplicate() throws Exception {
+    List<RequestRecord> thisRun = consistentState();
+    insertCompletedPhoto(16643001); // created after the next run started
+    UploadLedger ledger = new UploadLedger(0);
+    ledger.add(List.of(timedOutUpload(1001)), 0); // earlier run
+    ledger.add(thisRun, 0);
+    try (Auditor a = auditor()) {
+      AuditResult r = a.audit(thisRun, ledger);
+      assertThat(check(r, "no_duplicates").passed())
+          .as(check(r, "no_duplicates").detail())
+          .isTrue();
+      assertThat(r.passed()).isTrue();
+    }
+  }
+
+  @Test
+  void unclaimedRowWithoutAnyUnansweredUploadIsADuplicate() throws Exception {
+    List<RequestRecord> thisRun = consistentState();
+    insertCompletedPhoto(16643001);
+    try (Auditor a = auditor()) {
+      AuditResult r = a.audit(thisRun, ledger(thisRun));
+      assertThat(check(r, "no_duplicates").passed()).isFalse();
+      assertThat(check(r, "no_duplicates").detail()).contains("16643001");
+    }
+  }
+
+  Auditor auditor() {
+    return new Auditor(
+        new Auditor.Target(
+            "http://" + api.getAddress().getHostString() + ":" + api.getAddress().getPort(),
+            PG.getJdbcUrl(),
+            PG.getUsername(),
+            PG.getPassword(),
+            LS.getEndpoint().toString(),
+            "album-photos"));
+  }
+
   @Test
   void unreachableDatabaseMakesTheAuditInvalidNotPassed() {
     try (Auditor a =
@@ -247,7 +327,7 @@ class AuditorIntegrationTest {
                 "x",
                 LS.getEndpoint().toString(),
                 "album-photos"))) {
-      AuditResult r = a.audit(List.of(), 0);
+      AuditResult r = a.audit(List.of(), new UploadLedger(0));
       assertThat(r.invalid()).isTrue();
       assertThat(r.passed()).isFalse();
     }
