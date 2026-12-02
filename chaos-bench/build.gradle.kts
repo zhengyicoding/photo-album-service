@@ -48,7 +48,9 @@ tasks.named<JavaExec>("run") {
 }
 
 tasks.withType<Test>().configureEach {
-  // Tests read chaos-bench/rubric.yaml relative to the module directory.
+  // Tests read chaos-bench/rubric.yaml relative to the module directory; declare it as an input so
+  // any rubric edit re-runs them (otherwise Gradle would consider the tests up to date).
   workingDir = projectDir
+  inputs.file("rubric.yaml")
   jvmArgs(gatlingJvmArgs)
 }

@@ -153,8 +153,8 @@ class ScorerTest {
   // ----------------------------------------------------------------
 
   @Test
-  void refusesScoredRunsWhileFillOnceValuesAreNull() {
-    Rubric frozen = Rubric.load(Path.of("rubric.yaml"));
+  void refusesScoredRunsWhileFillOnceValuesAreNull() throws Exception {
+    Rubric frozen = TestRuns.unfilledRubric(dir); // independent of whether the file is filled yet
     assertThatThrownBy(() -> new Scorer(frozen, "local", true))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("reference_rps")
