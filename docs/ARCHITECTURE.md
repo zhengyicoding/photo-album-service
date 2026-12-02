@@ -7,6 +7,25 @@ Living document; diagrams and the full write-up land in M11. Design decisions ar
 ### IDs: one sequence per table, sized for hi-lo (M2)
 `album_id_seq` and `photo_id_seq` use `INCREMENT BY 1000`. With `ids.mode=hilo` (M4) one `nextval()` reserves the block `[v, v+999]` for a single api task, so N tasks never hand out the same ID. With `ids.mode=identity` (the baseline) the column default calls `nextval()` per insert, so IDs step by 1000 (1, 1001, 2001, …). That looks odd, but it lets both modes share one sequence with no overlap, so the flag can be flipped on a live database. A separate per-row sequence would need an offset scheme to avoid colliding with hi-lo blocks.
 
+### Hi-lo ids and the album check (M4)
+`ids.mode=hilo` (`IDS_MODE`, default `identity`) assigns album and photo ids in the app from `HiLoIdAllocator` blocks (docs/SCHEMA.md "ID allocation"). Under identity, the photo id reservation doubles as the album-existence check (`SELECT nextval('photo_id_seq') FROM album WHERE id = ?`). Hi-lo removes that query, so the check has to go somewhere else.
+
+**Decision: fold the check into the INSERT.** The `photo_album_id_fkey` violation is the check, mapped to 404 exactly as for the delete race.
+
+| Per sync upload | DB round trips | S3 calls | Unknown album |
+|---|---|---|---|
+| identity (baseline) | 3: reserve+check, INSERT, UPDATE | 3 | 404 after 1 round trip, no S3 traffic |
+| hilo, check folded into the INSERT (chosen) | **2**: INSERT, UPDATE (+1 `nextval` per 1000 photos) | 3 | 404 after a full staging PUT, 1 round trip, then a best-effort staging DELETE |
+| hilo with a separate check before S3 (rejected) | 3: check, INSERT, UPDATE | 3 | 404 after 1 round trip, no S3 traffic |
+
+A separate check would make hi-lo save nothing per upload. That would leave only the album path, which is 1 round trip in both modes because identity's `nextval` runs inside the INSERT.
+
+**Tradeoff:** under hilo, an upload to an unknown album streams the **full file** to `staging/<photoId>` before its 404. A bad request costs the client's upload bandwidth, our ingress, and an S3 PUT and DELETE (plus storage until the DELETE or the staging lifecycle rule). Chaos F8 sends such uploads.
+- If that cost matters, a positive cache of known album ids could skip the check only for albums seen before. The FK still guarantees correctness, and unknown ids would always be checked before S3.
+- That cache isn't built.
+
+Measured round trips per operation are in docs/RESULTS.md (M4).
+
 ### Album deletion is restricted while photos exist (M2)
 `photo.album_id` references `album(id)` without `ON DELETE CASCADE`. A cascading delete would remove photo rows but leave their S3 objects behind, which the chaos auditor counts as orphans. `DELETE /albums/{id}` returns `409 ALBUM_HAS_PHOTOS` instead.
 
@@ -59,7 +78,7 @@ EXPIRING exists so a row can never fall back to PENDING after its object is dele
 
 An upload that loses a race with an album delete gets 404: its INSERT fails on `photo_album_id_fkey`, which `PhotoRepository` maps and no other integrity error. It may leave `staging/<photoId>` behind; that's expected, since the auditor ignores `staging/` and the lifecycle rule removes it (forced in `AlbumDeleteUploadRaceIntegrationTest`).
 
-**Cost: a deliberate correctness cost, with no flag.** A sync upload makes 3 S3 calls (PUT staging, COPY, DELETE staging) instead of 1, and 3 DB round trips (reserve, insert, update) instead of 2. This is the baseline that M4, M5 and the M7b rubric measure against. M4's hi-lo allocator removes the reserve round trip.
+**Cost: a deliberate correctness cost, with no flag.** A sync upload makes 3 S3 calls (PUT staging, COPY, DELETE staging) instead of 1, and 3 DB round trips (reserve, insert, update) instead of 2. This is the baseline that M4, M5 and the M7b rubric measure against. Under `ids.mode=hilo` (M4) the reserve round trip goes away (2 DB round trips); see "Hi-lo ids and the album check".
 
 **Scope.** The sweeper treats every PENDING row as a sync upload. M5's async uploads must be excluded (a marker column) or given their own, much longer timeout.
 

@@ -28,7 +28,7 @@ This document describes the API **as implemented** on `main`. Sources: `api/.../
 | Auth | None (SPEC §7 non-goal). Every endpoint is public. |
 | Request bodies | `application/json` for albums, `multipart/form-data` for photo uploads. Anything else gets `415`. |
 | Responses | `application/json` on success; `application/problem+json` (RFC 7807) on every error. An `Accept` header that excludes JSON gets `406`. |
-| IDs | JSON integers (64-bit). Unique across all api replicas, but **not contiguous and not ordered by creation time**. They currently step by 1000 (1, 1001, 2001, …), and the M4 hi-lo allocator will hand out blocks per replica. Treat them as opaque. Values stay below 2^53 for the foreseeable future, so JavaScript can hold them safely. |
+| IDs | JSON integers (64-bit). Unique across all api replicas, but **not contiguous and not ordered by creation time**. Under the default `ids.mode=identity` they step by 1000 (1, 1001, 2001, …). Under `ids.mode=hilo` each replica hands out consecutive ids from its own block of 1000, so ids from different replicas interleave. Treat them as opaque. Values stay below 2^53 for the foreseeable future, so JavaScript can hold them safely. |
 | Timestamps | ISO-8601 in UTC with microsecond precision, e.g. `"2026-12-01T18:04:29.039262Z"`. |
 | `Location` header | Relative path on every `201`, e.g. `/albums/1001`. |
 | Request id | Every response carries `X-Request-Id`. A well-formed incoming `X-Request-Id` (1–64 chars of `A-Z a-z 0-9 . _ : -`) is echoed back; a malformed one is replaced with a new UUID. If none is sent, one is generated (by nginx when going through it, otherwise by the api). Clients' ids pass through nginx unchanged. The same id appears as `requestId` in the server's logs. |
@@ -142,7 +142,7 @@ GET /albums?page=0&size=2
 ```
 - There is **no total count**, by design (a `COUNT(*)` per list call would be the most expensive query on the read path). `hasNext` is true when at least one album exists past this page.
 - A page past the end returns `200` with `"items": []` and `"hasNext": false`.
-- Pages are not a snapshot. Inserts and deletes between calls can shift items, and with hi-lo ids (M4) a new album can land on an earlier page.
+- Pages are not a snapshot. Inserts and deletes between calls can shift items, and under `ids.mode=hilo` a new album can land on an earlier page.
 
 | Status | `code` | When |
 |---|---|---|
@@ -236,6 +236,10 @@ Content-Type: application/json
 5. album exists: `404`
 
 So a text file sent to an unknown album gets `415`, not `404`.
+
+Under `ids.mode=hilo` (off by default), the album check happens **after the file has been stored in staging**, as part of the database INSERT. The status for an unknown album is still `404 ALBUM_NOT_FOUND`, but:
+- The client has already sent the whole file. The staging object is deleted best effort.
+- If S3 is unavailable, an upload to an unknown album gets `503 STORAGE_UNAVAILABLE` instead of `404`. Under `identity`, the check comes before any S3 call.
 
 | Status | `code` | When |
 |---|---|---|

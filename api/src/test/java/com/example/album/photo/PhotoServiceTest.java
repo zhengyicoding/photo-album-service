@@ -18,6 +18,7 @@ import com.example.album.common.domain.AlbumNotFoundException;
 import com.example.album.common.domain.Photo;
 import com.example.album.common.domain.PhotoStatus;
 import com.example.album.common.persistence.PhotoRepository;
+import com.example.album.ids.Ids;
 import com.example.album.storage.S3PhotoStore;
 import com.example.album.storage.StorageUnavailableException;
 import java.io.InputStream;
@@ -49,13 +50,15 @@ class PhotoServiceTest {
 
   PhotoRepository photos;
   S3PhotoStore store;
+  Ids ids;
   PhotoService service;
 
   @BeforeEach
   void setUp() {
     photos = mock(PhotoRepository.class);
     store = mock(S3PhotoStore.class);
-    service = new PhotoService(photos, store);
+    ids = mock(Ids.class); // identity unless a test says otherwise
+    service = new PhotoService(photos, store, ids);
     when(photos.reserveIdForAlbum(7)).thenReturn(Optional.of(1001L));
     when(photos.markCompleted(1001)).thenReturn(Optional.of(COMPLETED));
     when(store.presignGet("photos/7/1001")).thenReturn(URI.create("http://s3/photos/7/1001"));
@@ -129,5 +132,50 @@ class PhotoServiceTest {
     when(photos.reserveIdForAlbum(8)).thenReturn(Optional.empty());
     assertThatThrownBy(() -> service.upload(8, IMAGE)).isInstanceOf(AlbumNotFoundException.class);
     verifyNoMoreInteractions(store);
+  }
+
+  @Test
+  void identityUnknownAlbumLeavesStagingForTheLifecycleRuleWhenDeletedMidUpload() {
+    when(photos.insert(anyLong(), anyLong(), anyString(), anyLong(), anyString(), any()))
+        .thenThrow(new AlbumNotFoundException(7));
+    assertThatThrownBy(() -> service.upload(7, IMAGE)).isInstanceOf(AlbumNotFoundException.class);
+    verify(store, never()).deleteQuietly(anyString()); // baseline behavior, unchanged
+  }
+
+  // ---- ids.mode=hilo: no reserve round trip; the INSERT's foreign key is the album check
+
+  void hilo() {
+    when(ids.hilo()).thenReturn(true);
+    when(ids.nextPhotoId()).thenReturn(1001L);
+  }
+
+  @Test
+  void hiloSkipsTheReserveRoundTrip() {
+    hilo();
+    var view = service.upload(7, IMAGE);
+    assertThat(view.photo()).isEqualTo(COMPLETED);
+    verify(photos, never()).reserveIdForAlbum(anyLong());
+    InOrder order = inOrder(photos, store);
+    order
+        .verify(store)
+        .put(eq("staging/1001"), any(InputStream.class), eq((long) PNG.length), eq("image/png"));
+    order
+        .verify(photos)
+        .insert(1001, 7, "photos/7/1001", PNG.length, "image/png", PhotoStatus.PENDING);
+    order.verify(store).copy("staging/1001", "photos/7/1001");
+    order.verify(photos).markCompleted(1001);
+    order.verify(store).deleteQuietly("staging/1001");
+  }
+
+  @Test
+  void hiloUnknownAlbumIs404AfterStagingAndDeletesTheStagingObject() {
+    hilo();
+    when(photos.insert(anyLong(), eq(8L), anyString(), anyLong(), anyString(), any()))
+        .thenThrow(new AlbumNotFoundException(8));
+    assertThatThrownBy(() -> service.upload(8, IMAGE)).isInstanceOf(AlbumNotFoundException.class);
+    verify(store).put(eq("staging/1001"), any(InputStream.class), anyLong(), anyString());
+    verify(store).deleteQuietly("staging/1001");
+    verify(store, never()).copy(anyString(), anyString());
+    verify(photos, never()).markCompleted(anyLong());
   }
 }

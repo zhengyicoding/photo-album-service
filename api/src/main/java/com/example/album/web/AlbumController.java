@@ -3,6 +3,7 @@ package com.example.album.web;
 import com.example.album.common.domain.Album;
 import com.example.album.common.domain.AlbumNotFoundException;
 import com.example.album.common.persistence.AlbumRepository;
+import com.example.album.ids.Ids;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -30,14 +31,19 @@ public class AlbumController {
   static final int MAX_PAGE_SIZE = 100;
 
   private final AlbumRepository albums;
+  private final Ids ids;
 
-  public AlbumController(AlbumRepository albums) {
+  public AlbumController(AlbumRepository albums, Ids ids) {
     this.albums = albums;
+    this.ids = ids;
   }
 
   @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
   public ResponseEntity<CreatedAlbumResponse> create(@Valid @RequestBody AlbumRequest request) {
-    Album album = albums.insert(request.toFields());
+    Album album =
+        ids.hilo()
+            ? albums.insert(ids.nextAlbumId(), request.toFields())
+            : albums.insert(request.toFields());
     return ResponseEntity.created(URI.create("/albums/" + album.id()))
         .body(new CreatedAlbumResponse(album.id()));
   }

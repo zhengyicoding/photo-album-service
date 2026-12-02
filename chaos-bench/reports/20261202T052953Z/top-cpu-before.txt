@@ -1,0 +1,9 @@
+ %CPU COMM
+ 72.2 /System/Library/Frameworks/Virtualization.framework/Versions/A/XPCServices/com.apple.Virtualization.VirtualMachine.xpc/Contents/MacOS/com.apple.Virtualization.VirtualMachine
+  6.6 /Applications/IntelliJ IDEA.app/Contents/MacOS/idea
+  2.8 /Applications/iTerm.app/Contents/MacOS/iTerm2
+  2.7 /usr/sbin/bluetoothd
+  2.3 /usr/sbin/coreaudiod
+  2.0 /Applications/Docker.app/Contents/MacOS/com.docker.backend
+  1.9 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+  1.8 /Applications/WeChat.app/Contents/MacOS/WeChat

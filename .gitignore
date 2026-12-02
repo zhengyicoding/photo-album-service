@@ -32,3 +32,4 @@ crash.log
 # Load test / chaos output
 load-tests/build/
 chaos-bench/reports/*/
+load-tests/reports/*/
