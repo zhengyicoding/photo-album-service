@@ -24,6 +24,11 @@ Every load-test and chaos result in this repo goes here, each with its report pa
 
 **Deviations, recorded, not fixed (the runs were kept as they are):**
 1. **Postgres wasn't fresh.** `down -v` printed "Volume album-store_postgres-data Skipped: Volume was not created by Docker Compose". The volume had probably been recreated without compose's labels during an earlier crashed Docker restart, so both runs started on existing data, and the hilo run also had the identity run's roughly 22,000 rows. All counts below are deltas over the measured window, so the round trips aren't affected. The latency comparison isn't between identical stacks.
+   - **Which results ran on that volume.** Docker reports it was created at 2026-12-02T03:40:21Z.
+     - The M7b calibration (`20261201T235040Z`, 2026-12-01 23:50:40Z to 2026-12-02 00:23:18Z) and the baseline (`20261202T012537Z`, 01:25:37Z to 02:59:14Z) both finished before it existed, so they're unaffected.
+     - Of the results in this file, only this M4 InsertHeavy pair ran on it. Unreported trial runs also used it.
+     - It was deleted before the M4 chaos rerun.
+   - **Reset fix.** The chaos harness's stack reset and the run instructions in `chaos-bench/README.md` now also remove `album-store_postgres-data` by name (`docker volume rm -f`) after `down -v --remove-orphans`, and fail if it still exists. An unlabeled copy can't survive a reset again. This was checked by creating an unlabeled copy: `down -v` skipped it and `rm -f` removed it.
 2. **Other processes were busy** in the snapshot taken just before each run (`top-cpu-before.txt`):
    - before identity: three Spotlight `mdworker_shared` (about 13% each) and Notion (15%)
    - before hilo: Chrome (25%, 12% and 9% across its processes)

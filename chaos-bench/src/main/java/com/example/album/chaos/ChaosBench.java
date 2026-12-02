@@ -112,7 +112,10 @@ public final class ChaosBench {
                     .map(c -> c.id() + ": " + c.detail())
                     .toList()
                 + "). LocalStack keeps no data across restarts while Postgres keeps its volume, so start from a clean stack: "
-                + "docker compose -f compose.yaml -f docker/docker-compose.chaos.yml --profile app down -v && "
+                + "docker compose -f compose.yaml -f docker/docker-compose.chaos.yml --profile app down -v --remove-orphans && "
+                + "docker volume rm -f "
+                + POSTGRES_VOLUME
+                + " && "
                 + "docker compose -f compose.yaml -f docker/docker-compose.chaos.yml --profile app up -d --build --wait");
       }
     }
@@ -158,7 +161,7 @@ public final class ChaosBench {
               Seeder.Seeded fresh = resetStack(compose, health, baseUrl, seedCount);
               runner.resetData(fresh.albumIds(), fresh.rows());
               resetNote =
-                  "stack reset before this run (down -v, up), reseeded "
+                  "stack reset before this run (down -v, Postgres volume removed by name, up), reseeded "
                       + fresh.albumIds().size()
                       + " albums";
               Out.info("T1 run %d: %s", i, resetNote);
@@ -232,13 +235,17 @@ public final class ChaosBench {
     System.exit(0);
   }
 
-  /** down -v, up, wait for readiness, reseed. Throws if the fresh stack doesn't come up. */
+  /**
+   * down -v, remove the Postgres volume by name, up, wait for readiness, reseed. Throws if the
+   * fresh stack doesn't come up.
+   */
   private static Seeder.Seeded resetStack(
       Compose compose, HealthProbe health, String baseUrl, int seedCount) throws Exception {
-    Compose.Result down = compose.run(Duration.ofMinutes(5), "down", "-v");
+    Compose.Result down = compose.run(Duration.ofMinutes(5), "down", "-v", "--remove-orphans");
     if (down.exitCode() != 0) {
       throw new IllegalStateException("down -v failed: " + down.output());
     }
+    removePostgresVolume(compose);
     Compose.Result up = compose.run(Duration.ofMinutes(10), "up", "-d", "--wait");
     if (up.exitCode() != 0) {
       throw new IllegalStateException("up failed: " + up.output());
@@ -247,6 +254,29 @@ public final class ChaosBench {
       throw new IllegalStateException("Fresh stack not ready within 2 min");
     }
     return Seeder.seed(baseUrl, seedCount);
+  }
+
+  /**
+   * The compose project's Postgres data volume (docker/docker-compose.yml, project album-store).
+   */
+  static final String POSTGRES_VOLUME = "album-store_postgres-data";
+
+  /**
+   * Removes the Postgres volume by name after {@code down -v}. {@code down -v} skips a volume that
+   * lacks compose's labels (one was recreated that way after a crashed Docker Desktop restart on
+   * 2026-12-02), and such a copy would survive a reset with stale data. Throws if it still exists.
+   */
+  static void removePostgresVolume(Compose compose) {
+    Path dir = compose.repoRoot();
+    Compose.exec(
+        dir, Duration.ofMinutes(1), List.of("docker", "volume", "rm", "-f", POSTGRES_VOLUME));
+    Compose.Result inspect =
+        Compose.exec(
+            dir, Duration.ofSeconds(10), List.of("docker", "volume", "inspect", POSTGRES_VOLUME));
+    if (inspect.exitCode() == 0) {
+      throw new IllegalStateException(
+          "Postgres volume " + POSTGRES_VOLUME + " survived the reset: " + inspect.output());
+    }
   }
 
   /**

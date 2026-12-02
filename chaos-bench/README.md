@@ -7,7 +7,9 @@ This is the in-house chaos benchmark (SPEC §6). It drives load, injects faults 
 ```bash
 # 1. A clean chaos stack. LocalStack keeps no data across restarts while Postgres keeps its volume,
 #    so start from scratch. A pre-flight audit refuses to run on an inconsistent stack.
-docker compose -f compose.yaml -f docker/docker-compose.chaos.yml --profile app down -v
+docker compose -f compose.yaml -f docker/docker-compose.chaos.yml --profile app down -v --remove-orphans
+#    down -v skips a volume without compose's labels; remove it by name too (a no-op if it's gone).
+docker volume rm -f album-store_postgres-data
 docker compose -f compose.yaml -f docker/docker-compose.chaos.yml --profile app up -d --build --wait
 
 # 2a. Verify the harness end to end (about 20 min; every report is stamped NOT SCORED)
@@ -42,7 +44,7 @@ Each scenario run goes through these steps:
 
    The quiesce probe reads `tomcat.threads.busy`, which Boot only publishes with `SERVER_TOMCAT_MBEANREGISTRY_ENABLED=true`. The chaos compose override sets it; that's configuration, not a code change.
 
-**Calibration isolation:** `--calibrate` resets the stack (`down -v`, `up`, reseed) before **each** of its three T1 runs, so no run inherits another's backlog or data. Each run's report records a note saying so.
+**Calibration isolation:** `--calibrate` resets the stack (`down -v --remove-orphans`, then `docker volume rm -f album-store_postgres-data` and a check that it's gone, `up`, reseed) before **each** of its three T1 runs, so no run inherits another's backlog or data. Each run's report records a note saying so.
 
 | Package | Role |
 |---|---|
