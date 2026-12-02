@@ -208,9 +208,9 @@ public final class ChaosBench {
                 "photos.routing",
                 "sync-only (routing flag not implemented yet)",
                 "ids.mode",
-                "identity (M4 flag not implemented yet)",
+                idsMode(compose),
                 "insert.batching",
-                "off (M4 flag not implemented yet)"),
+                "off (flag not implemented yet)"),
             "local docker compose: 2 api replicas (768 MB, 1 CPU) behind nginx, Postgres 16, LocalStack 4.14, Toxiproxy 2.13",
             started,
             Instant.now().toString());
@@ -247,6 +247,25 @@ public final class ChaosBench {
       throw new IllegalStateException("Fresh stack not ready within 2 min");
     }
     return Seeder.seed(baseUrl, seedCount);
+  }
+
+  /**
+   * The {@code IDS_MODE} each replica actually runs with, read from its environment (unset means
+   * the default, identity).
+   */
+  private static String idsMode(Compose compose) {
+    List<String> modes = new ArrayList<>();
+    for (String replica : List.of("api-1", "api-2")) {
+      Compose.Result r =
+          compose.run(Duration.ofSeconds(10), "exec", "-T", replica, "printenv", "IDS_MODE");
+      // stderr is merged into the output; the value is the last line.
+      List<String> lines = r.output().trim().lines().toList();
+      String mode = r.exitCode() == 0 && !lines.isEmpty() ? lines.getLast().trim() : "";
+      modes.add(replica + "=" + (mode.isEmpty() ? "identity (unset)" : mode));
+    }
+    return modes.stream().map(m -> m.substring(m.indexOf('=') + 1)).distinct().count() == 1
+        ? modes.get(0).substring(modes.get(0).indexOf('=') + 1)
+        : String.join(", ", modes);
   }
 
   private static String git(Path dir, String... args) {

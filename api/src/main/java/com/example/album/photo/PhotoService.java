@@ -6,6 +6,7 @@ import com.example.album.common.domain.PhotoKeys;
 import com.example.album.common.domain.PhotoNotFoundException;
 import com.example.album.common.domain.PhotoStatus;
 import com.example.album.common.persistence.PhotoRepository;
+import com.example.album.ids.Ids;
 import com.example.album.storage.S3PhotoStore;
 import java.io.IOException;
 import java.io.InputStream;
@@ -28,6 +29,10 @@ import org.springframework.web.multipart.MultipartFile;
  *   <li>delete the staging object, best effort (S3)
  * </ol>
  *
+ * <p>Under {@code ids.mode=hilo} step 1 is an in-memory id from {@link Ids} with no album check;
+ * the INSERT's foreign key is the check (2 DB round trips instead of 3). An upload to an unknown
+ * album then pays the staging PUT before its 404, and its staging object is deleted best effort.
+ *
  * <p>The request never compensates: once the row exists, a failed call has an unknown outcome (a
  * timed-out copy may still land; a timed-out UPDATE may have committed). PENDING rows are resolved
  * only by {@link PendingUploadSweeper}. See docs/ARCHITECTURE.md "Sync upload ordering".
@@ -40,10 +45,12 @@ public class PhotoService {
 
   private final PhotoRepository photos;
   private final S3PhotoStore store;
+  private final Ids ids;
 
-  public PhotoService(PhotoRepository photos, S3PhotoStore store) {
+  public PhotoService(PhotoRepository photos, S3PhotoStore store, Ids ids) {
     this.photos = photos;
     this.store = store;
+    this.ids = ids;
   }
 
   public PhotoView upload(long albumId, MultipartFile image) {
@@ -53,8 +60,13 @@ public class PhotoService {
     ImageType type =
         ImageType.detect(readHeader(image)).orElseThrow(UnsupportedImageException::new);
 
+    boolean hilo = ids.hilo();
     long photoId =
-        photos.reserveIdForAlbum(albumId).orElseThrow(() -> new AlbumNotFoundException(albumId));
+        hilo
+            ? ids.nextPhotoId()
+            : photos
+                .reserveIdForAlbum(albumId)
+                .orElseThrow(() -> new AlbumNotFoundException(albumId));
     String stagingKey = PhotoKeys.staging(photoId);
     String finalKey = PhotoKeys.photo(albumId, photoId);
 
@@ -64,10 +76,18 @@ public class PhotoService {
       throw new UncheckedIOException("Could not read uploaded image", e);
     }
 
-    // Throws AlbumNotFoundException (404) if the album was deleted since the check above; the
-    // staging object is then left for the lifecycle rule.
-    photos.insert(
-        photoId, albumId, finalKey, image.getSize(), type.mimeType(), PhotoStatus.PENDING);
+    // Throws AlbumNotFoundException (404) if there is no such album: under identity, one deleted
+    // since the check above (the staging object is then left for the lifecycle rule); under hilo,
+    // this is the album check, and the staging object is deleted best effort.
+    try {
+      photos.insert(
+          photoId, albumId, finalKey, image.getSize(), type.mimeType(), PhotoStatus.PENDING);
+    } catch (AlbumNotFoundException e) {
+      if (hilo) {
+        store.deleteQuietly(stagingKey);
+      }
+      throw e;
+    }
 
     store.copy(stagingKey, finalKey);
     Photo photo =

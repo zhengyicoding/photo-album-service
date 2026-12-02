@@ -53,6 +53,9 @@ logging:
       console: ${LOG_FORMAT:ecs}
 
 album:
+  ids:
+    # identity (baseline): the column default assigns ids. hilo: per-replica blocks of 1000 (M4).
+    mode: ${IDS_MODE:identity}
   aws:
     region: ${AWS_REGION:us-east-1}
     s3:

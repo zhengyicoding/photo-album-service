@@ -17,8 +17,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Album persistence on plain JdbcTemplate. Every operation is a single statement (one DB round
  * trip); inserts and updates use {@code RETURNING} instead of a follow-up SELECT.
  *
- * <p>IDs come from {@code album_id_seq} via the column default. The sequence increments by 1000 so
- * the hi-lo allocator (M4) can reserve blocks from the same sequence without overlapping.
+ * <p>IDs come from {@code album_id_seq}: via the column default ({@code ids.mode=identity}) or from
+ * a {@link HiLoIdAllocator} block ({@code ids.mode=hilo}). The sequence increments by 1000, so both
+ * modes can share it without overlapping.
  */
 @Repository
 public class AlbumRepository {
@@ -41,6 +42,25 @@ public class AlbumRepository {
             "INSERT INTO album (title, artist, year, description) VALUES (?, ?, ?, ?) RETURNING "
                 + COLUMNS,
             ROW_MAPPER,
+            fields.title(),
+            fields.artist(),
+            fields.year(),
+            fields.description());
+    if (album == null) {
+      throw new IllegalStateException("INSERT ... RETURNING produced no row");
+    }
+    return album;
+  }
+
+  /** Inserts with an id from the hi-lo allocator ({@code ids.mode=hilo}); still one round trip. */
+  public Album insert(long id, AlbumFields fields) {
+    Album album =
+        jdbc.queryForObject(
+            "INSERT INTO album (id, title, artist, year, description) VALUES (?, ?, ?, ?, ?)"
+                + " RETURNING "
+                + COLUMNS,
+            ROW_MAPPER,
+            id,
             fields.title(),
             fields.artist(),
             fields.year(),
