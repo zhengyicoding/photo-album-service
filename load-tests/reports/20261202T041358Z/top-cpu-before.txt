@@ -1,0 +1,8 @@
+ %CPU COMM
+ 25.0 /Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/158.0.8127.37/Helpers/Google Chrome Helper (Aperitif Renderer).app/Contents/MacOS/Google Chrome Helper (Aperitif Renderer)
+ 19.5 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+ 18.8 /System/Library/Frameworks/Virtualization.framework/Versions/A/XPCServices/com.apple.Virtualization.VirtualMachine.xpc/Contents/MacOS/com.apple.Virtualization.VirtualMachine
+ 12.0 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+  8.8 /Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/158.0.8127.37/Helpers/Google Chrome Helper (Aperitif).app/Contents/MacOS/Google Chrome Helper (Aperitif)
+  5.9 /Applications/IntelliJ IDEA.app/Contents/MacOS/idea
+  4.7 /System/Library/CoreServices/loginwindow.app/Contents/MacOS/loginwindow

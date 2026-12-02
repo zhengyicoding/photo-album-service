@@ -1,0 +1,83 @@
+{
+  "id": "20261202T040457Z",
+  "commit": "f98b7187a9f96a2ed9bc443edbb8a94bf7423295",
+  "dirty_files": 0,
+  "ids_mode": "identity",
+  "offered_rate": 120.0,
+  "duration_s": 180,
+  "gatling_report": "load-tests/build/reports/gatling/insertheavy-20261202040533626",
+  "db": {
+    "album_rows": 10911,
+    "photo_rows": 10789,
+    "photo_completed": 10789,
+    "album_round_trips": 10911,
+    "photo_round_trips": 32367,
+    "album_round_trips_per_create": 1.0,
+    "photo_round_trips_per_upload": 3.0,
+    "statement_calls": {
+      "album_insert": 10911,
+      "photo_insert": 10789,
+      "photo_reserve": 10789,
+      "photo_complete": 10789
+    },
+    "album_blocks": 0,
+    "photo_blocks": 0,
+    "other_statements": [
+      {
+        "calls": 10789,
+        "query": "SELECT 1 FROM ONLY \"public\".\"album\" x WHERE \"id\" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x"
+      },
+      {
+        "calls": 36,
+        "query": "SELECT id, album_id, s3_key, size_bytes, content_type, status, created_at, updated_at FROM photo WHERE status = 'EXPIRING' ORDER BY updated_at LIMIT $1"
+      },
+      {
+        "calls": 36,
+        "query": "SELECT id, album_id, s3_key, size_bytes, content_type, status, created_at, updated_at FROM photo WHERE status = 'PENDING' AND updated_at < now() - make_interval(secs => $1) ORDER BY updated_at LIMIT $2"
+      },
+      {
+        "calls": 1,
+        "query": "SELECT pg_stat_statements_reset()"
+      },
+      {
+        "calls": 1,
+        "query": "SELECT (SELECT last_value FROM album_id_seq), (SELECT last_value FROM photo_id_seq), (SELECT count(*) FROM album), (SELECT count(*) FROM photo WHERE status = $1), (SELECT count(*) FROM photo)"
+      }
+    ]
+  },
+  "http": {
+    "album_create": {
+      "requests": 10811,
+      "ok": 10811,
+      "ko": 0,
+      "no_response": 0,
+      "p50_ms": 1,
+      "p95_ms": 3,
+      "p99_ms": 4,
+      "max_ms": 90,
+      "ok_per_s": 60.06
+    },
+    "photo_upload": {
+      "requests": 10789,
+      "ok": 10789,
+      "ko": 0,
+      "no_response": 0,
+      "p50_ms": 7,
+      "p95_ms": 11,
+      "p99_ms": 18,
+      "max_ms": 194,
+      "ok_per_s": 59.94
+    },
+    "all": {
+      "requests": 21600,
+      "ok": 21600,
+      "ko": 0,
+      "no_response": 0,
+      "p50_ms": 5,
+      "p95_ms": 10,
+      "p99_ms": 14,
+      "max_ms": 194,
+      "ok_per_s": 120.0
+    }
+  }
+}

@@ -1,6 +1,58 @@
 # Results
 
-Every load-test and chaos result in this repo goes here, each with its report path, commit, environment and date (CLAUDE.md). Numbers come only from the cited reports. Reports live under `chaos-bench/reports/<id>/`. That directory is gitignored, but the `report.md` and `report.json` of every report cited here are force-added. Per-request NDJSON and Gatling output stay local.
+Every load-test and chaos result in this repo goes here, each with its report path, commit, environment and date (CLAUDE.md). Numbers come only from the cited reports. Chaos reports live under `chaos-bench/reports/<id>/` and load-test reports under `load-tests/reports/<id>/`. Both directories are gitignored, but the summary files of every report cited here are force-added: `report.md` and `report.json` for chaos; `summary.md`, `summary.json`, `pg_stat_statements.tsv` and `top-cpu-before.txt` for load tests. Per-request rows and Gatling output stay local.
+
+## M4 InsertHeavy: `ids.mode` identity vs. hilo (local), 2026-12-02
+
+| | identity | hilo |
+|---|---|---|
+| Report | [`load-tests/reports/20261202T040457Z/summary.md`](../load-tests/reports/20261202T040457Z/summary.md) | [`load-tests/reports/20261202T041358Z/summary.md`](../load-tests/reports/20261202T041358Z/summary.md) |
+| Measured window (UTC) | 2026-12-02, ends 04:08 | 2026-12-02, ends 04:17 |
+| `IDS_MODE` on both replicas | identity | hilo |
+
+- **Commit:** `f98b7187a9f96a2ed9bc443edbb8a94bf7423295`, with a clean tree for both runs. Its runtime code is identical to `3f6ff4a`, which adds the flag; `f98b718` changes docs only.
+- **Command:** `load-tests/insert-heavy.sh 120 180`. It runs a 30 s warm-up at 120 req/s (not measured), then `pg_stat_statements_reset()`, then the measured run of 120 req/s for 180 s.
+- **Load:** an open model of 50% album creates and 50% uploads of a 20 KiB PNG into 100 seeded albums. The op sequence and bytes come from a fixed seed, so both runs sent the same requests. Each request gets one attempt, with a 10 s timeout.
+- **Environment:**
+  - Same laptop as the M7b baseline (Apple M1 Pro, 16 GB, Docker Engine 29.9.3, Docker Desktop with 10 CPUs and 7.7 GiB).
+  - Plain compose stack (no Toxiproxy): 2 api replicas (768 MB, 1 CPU each) behind nginx, plus Postgres 16.16 and LocalStack 4.14.
+  - pg_stat_statements has been enabled in the compose Postgres since M1 (`shared_preload_libraries`, `track=all`), so the baseline ran with the same Postgres configuration.
+  - Gatling 3.16.1 ran on the same host.
+- **Preparation:**
+  - The user restarted Docker Desktop once, manually, before the pair. The local MySQL server, which was using about 90% of a CPU, was stopped before it.
+  - Per run: `down -v --remove-orphans`, `up --build --wait`, a 300 s idle wait, then the run under `caffeinate -i`. The machine was on AC power (100%, charged) and `pmset -g therm` recorded no thermal or performance warning.
+
+**Deviations, recorded, not fixed (the runs were kept as they are):**
+1. **Postgres wasn't fresh.** `down -v` printed "Volume album-store_postgres-data Skipped: Volume was not created by Docker Compose". The volume had probably been recreated without compose's labels during an earlier crashed Docker restart, so both runs started on existing data, and the hilo run also had the identity run's roughly 22,000 rows. All counts below are deltas over the measured window, so the round trips aren't affected. The latency comparison isn't between identical stacks.
+2. **Other processes were busy** in the snapshot taken just before each run (`top-cpu-before.txt`):
+   - before identity: three Spotlight `mdworker_shared` (about 13% each) and Notion (15%)
+   - before hilo: Chrome (25%, 12% and 9% across its processes)
+
+**DB round trips per operation** (pg_stat_statements calls in the measured window ÷ rows inserted in it):
+
+| Operation | identity | hilo |
+|---|---|---|
+| Album create | **1.0000**: 10,911 album INSERTs for 10,911 albums | **1.0010**: 10,911 INSERTs + 11 hi-lo `nextval` (11 blocks) for 10,911 albums |
+| Photo upload | **3.0000**: 10,789 reserve+check + 10,789 INSERTs + 10,789 UPDATEs for 10,789 photos | **2.0009**: 10,789 INSERTs + 10,789 UPDATEs + 10 hi-lo `nextval` (10 blocks) for 10,789 photos |
+
+- **Album rows:** 10,811 Gatling creates plus the run's 100 seed albums.
+- **Hi-lo blocks:** each block is one `nextval`, counted from the sequences' advance (1000 per block). The counts include prefetched blocks. The script checks that they equal the `nextval` calls.
+- **Not round trips:** pg_stat_statements (`track=all`) also counts `SELECT 1 FROM ONLY album … FOR KEY SHARE` (10,789 in each run). That's the foreign-key check Postgres runs inside each photo INSERT, not a client round trip.
+- **Background:** the sweeper's `PENDING` and `EXPIRING` scans (36 of each under identity, 38 under hilo) aren't attributed to any operation.
+
+**HTTP**, latency over 201 responses only (ms, nearest rank, from the simulation's per-request rows):
+
+| Request | Mode | n | non-201 | No response | p50 | p95 | p99 | max |
+|---|---|---|---|---|---|---|---|---|
+| album_create | identity | 10,811 | 0 | 0 | 1 | 3 | 4 | 90 |
+| album_create | hilo | 10,811 | 0 | 0 | 1 | 3 | 6 | 114 |
+| photo_upload | identity | 10,789 | 0 | 0 | 7 | 11 | 18 | 194 |
+| photo_upload | hilo | 10,789 | 0 | 0 | 7 | 11 | 39 | 214 |
+| all | identity | 21,600 | 0 | 0 | 5 | 10 | 14 | 194 |
+| all | hilo | 21,600 | 0 | 0 | 6 | 10 | 18 | 214 |
+
+- **Throughput:** sustained 120 req/s in both, with every request getting a 201 (21,600 of 21,600 in each run). The rate was picked from a 20 s identity trial (not reported) as one both modes should hold. A constant rate can't show a throughput difference, so none is claimed.
+- **p99 isn't attributed to hi-lo.** Hilo's photo-upload p99 was higher (39 vs. 18 ms), even though it removes a round trip. With deviations 1 and 2 above, these two runs can't separate hi-lo from the different starting data and background load. p50 and p95 were equal.
 
 ## M7b baseline (local), 2026-12-02
 
