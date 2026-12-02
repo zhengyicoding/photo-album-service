@@ -25,16 +25,32 @@ final class TestRuns {
   /** The real rubric with the fill-once values filled, so scored runs are allowed. */
   static Rubric filledRubric(Path dir) throws IOException {
     String yaml = Files.readString(Path.of("rubric.yaml"));
-    yaml =
-        yaml.replace(
-                "reference_rps: { value: null, unit: rps, kind: fill_once }",
-                "reference_rps: { value: 100, unit: rps, kind: fill_once }")
-            .replace(
-                "target_rps: { value: null, unit: rps, kind: fill_once }",
-                "target_rps: { value: 200, unit: rps, kind: fill_once }");
+    yaml = withFillOnce(yaml, "100", "200");
     Path f = dir.resolve("rubric-filled.yaml");
     Files.writeString(f, yaml);
     return Rubric.load(f);
+  }
+
+  /** The real rubric with the fill-once values set to null, whatever the file holds. */
+  static Rubric unfilledRubric(Path dir) throws IOException {
+    Path f = dir.resolve("rubric-unfilled.yaml");
+    Files.writeString(f, withFillOnce(Files.readString(Path.of("rubric.yaml")), "null", "null"));
+    return Rubric.load(f);
+  }
+
+  /** Sets the local fill-once values (filled or not) to the given YAML scalars. */
+  static String withFillOnce(String yaml, String reference, String target) {
+    String out =
+        yaml.replaceFirst(
+                "reference_rps: \\{ value: [^,]+, unit: rps, kind: fill_once \\}",
+                "reference_rps: { value: " + reference + ", unit: rps, kind: fill_once }")
+            .replaceFirst(
+                "target_rps: \\{ value: [^,]+, unit: rps, kind: fill_once \\}",
+                "target_rps: { value: " + target + ", unit: rps, kind: fill_once }");
+    if (out.equals(yaml) && !reference.equals("null")) {
+      throw new IllegalStateException("fill-once fields not found in rubric.yaml");
+    }
+    return out;
   }
 
   static RequestRecord row(String op, long start, long latency, Integer status) {

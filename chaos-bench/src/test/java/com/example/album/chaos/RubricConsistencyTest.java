@@ -310,7 +310,22 @@ class RubricConsistencyTest {
           .containsEntry("kind", e.getValue())
           .containsEntry("unit", "rps");
       assertThat(block).as(e.getKey()).containsKey("value");
-      assertThat(block.get("value")).as(e.getKey()).isNull();
+      // Null until written once (fill-once / first AWS run), then a positive number.
+      Object v = block.get("value");
+      if (v != null) {
+        assertThat(v).as(e.getKey()).isInstanceOf(Number.class);
+        assertThat(((Number) v).doubleValue()).as(e.getKey()).isPositive();
+      }
+    }
+    // The fill-once rule: target_rps = 2 x reference_rps, both written together.
+    Object ref =
+        map(at(rubric, "definitions", "reference_rates", "local", "reference_rps")).get("value");
+    Object target = map(at(rubric, "targets", "throughput", "local", "target_rps")).get("value");
+    assertThat(ref == null)
+        .as("local reference_rps and target_rps are filled together")
+        .isEqualTo(target == null);
+    if (ref != null) {
+      assertThat(((Number) target).doubleValue()).isEqualTo(2 * ((Number) ref).doubleValue());
     }
     assertThat(map(at(rubric, "targets", "throughput", "aws")).get("target_rps"))
         .isEqualTo(Map.of("value", 10000, "unit", "rps"));
@@ -319,7 +334,10 @@ class RubricConsistencyTest {
           .as("slos.aws." + e.getKey())
           .containsEntry("kind", "aws_placeholder")
           .containsEntry("unit", "ms");
-      assertThat(map(e.getValue()).get("value")).isNull();
+      Object v = map(e.getValue()).get("value");
+      if (v != null) {
+        assertThat(v).as("slos.aws." + e.getKey()).isInstanceOf(Number.class);
+      }
     }
     for (Map.Entry<String, Object> e : map(at(rubric, "slos", "local")).entrySet()) {
       Map<String, Object> slo = map(e.getValue());
