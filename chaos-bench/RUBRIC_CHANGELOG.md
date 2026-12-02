@@ -120,3 +120,26 @@ These changed between the first draft of v1 and the version merged. They are rec
 - Every metric, window, endpoint and statistic used is one defined in `definitions.threshold_format`, and every `value_ref` resolves in both `slos.local` and `slos.aws` with the same unit.
 - The only `null`s are the fill-once and AWS-placeholder values, each a typed block.
 - Points still sum to 130 (full) and 110 (core).
+
+---
+
+## Fill-once, 2026-12-02: local reference_rps = 140, target_rps = 280
+
+This entry writes values; it changes no rule, threshold or point.
+
+- **Source:** T1 calibration report **`chaos-bench/reports/20261201T235040Z`**, run on commit **`2fe5253e433f249d0cdbf12ee5eebd161e0df1b9`** with a clean tree. The run was `--scenario=T1 --calibrate`, with all performance flags off and `photos.routing=sync-only`, and its report is stamped NOT SCORED.
+- **Runs:** three T1 runs, each on a freshly reset stack (`down -v`, `up`, reseed). All three audits passed, and each run quiesced in under 1 s.
+
+  | Run | T1 | Stopped at | Reason |
+  |---|---|---|---|
+  | 0 | 232.83 rps | 291.04 rps | reads p99 325 ms and small-upload p99 548 ms |
+  | 1 (median) | 149.01 rps | 186.26 rps | small-upload p99 344 ms |
+  | 2 | 95.37 rps | 119.21 rps | small-upload p99 352 ms |
+
+  Error rate was 0% and achieved rate ≥ 99.99% at every failing step: each run stopped on an SLO, not on errors or a load driver that couldn't keep up.
+- **Values:**
+  - `definitions.reference_rates.local.reference_rps` = **140** (median 149.01, rounded down to a multiple of 10)
+  - `targets.throughput.local.target_rps` = **280** (2 × 140)
+- **Code between calibration and this commit:** only PR #16 (tests and the test task's inputs). `git diff 2fe5253 <this commit> -- chaos-bench/src/main api common worker docker` is empty, so the harness, the service and the containers are identical to the calibrated ones.
+- **Discarded calibrations, never cited:** `20261201T204734Z` and `20261201T220550Z`, invalid because of harness bugs fixed in PR #13 (median label of unscored runs) and PR #14 (duplicate attribution across runs). Calibration also became isolated per run in PR #15.
+- **Noise, recorded as a known limit of this environment** (single laptop, Docker Desktop; load generator, two api replicas, Postgres, LocalStack, Toxiproxy and nginx all on one machine): across the nine T1 runs observed, including the discarded calibrations, T1 ranged from 95 to 291 rps. Each run stops at the first step whose small-upload p99 crosses 300 ms, and on this machine that p99 sits near the limit across a wide range of rates. The median of 3 is what the rubric uses to absorb this. The values were frozen from the valid calibration as-is; no re-run was made to obtain a different number.

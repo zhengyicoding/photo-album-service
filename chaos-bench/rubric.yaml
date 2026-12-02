@@ -84,7 +84,7 @@ definitions:
       # photos.routing=sync-only), rounded down to a multiple of 10. Written in its own commit
       # whose changelog entry cites the baseline report ID and commit hash, before any M4/M5
       # tuning commit.
-      reference_rps: { value: null, unit: rps, kind: fill_once }
+      reference_rps: { value: 140, unit: rps, kind: fill_once }
     aws:
       # AWS-PLACEHOLDER: median T1 result of the first AWS run, set before any AWS tuning.
       reference_rps: { value: null, unit: rps, kind: aws_placeholder }
@@ -257,7 +257,7 @@ targets:
       # FILL-ONCE: 2 x definitions.reference_rates.local.reference_rps, written as a number in
       # the same commit and changelog entry (same report ID and commit hash). Never re-derived
       # from later runs.
-      target_rps: { value: null, unit: rps, kind: fill_once }
+      target_rps: { value: 280, unit: rps, kind: fill_once }
     aws:
       target_rps: { value: 10000, unit: rps }   # SPEC §1
 
