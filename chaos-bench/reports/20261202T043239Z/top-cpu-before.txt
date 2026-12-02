@@ -1,0 +1,9 @@
+ %CPU COMM
+ 37.0 /System/Library/Frameworks/Virtualization.framework/Versions/A/XPCServices/com.apple.Virtualization.VirtualMachine.xpc/Contents/MacOS/com.apple.Virtualization.VirtualMachine
+  5.0 /Applications/IntelliJ IDEA.app/Contents/MacOS/idea
+  4.8 /opt/homebrew/opt/mongodb-community/bin/mongod
+  4.3 /Applications/iTerm.app/Contents/MacOS/iTerm2
+  2.5 /Applications/WeChat.app/Contents/MacOS/WeChat
+  2.0 /usr/sbin/cfprefsd
+  1.9 /System/Library/CoreServices/powerd.bundle/powerd
+  1.7 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome

@@ -59,6 +59,82 @@ Every load-test and chaos result in this repo goes here, each with its report pa
 - **Throughput:** sustained 120 req/s in both, with every request getting a 201 (21,600 of 21,600 in each run). The rate was picked from a 20 s identity trial (not reported) as one both modes should hold. A constant rate can't show a throughput difference, so none is claimed.
 - **p99 isn't attributed to hi-lo.** Hilo's photo-upload p99 was higher (39 vs. 18 ms), even though it removes a round trip. With deviations 1 and 2 above, these two runs can't separate hi-lo from the different starting data and background load. p50 and p95 were equal.
 
+## M4 chaos rerun: T1, L1, F3 with `ids.mode=hilo`, plus an identity control (local), 2026-12-02
+
+| | hilo | identity control |
+|---|---|---|
+| Report | [`chaos-bench/reports/20261202T043239Z/report.md`](../chaos-bench/reports/20261202T043239Z/report.md) | [`chaos-bench/reports/20261202T052953Z/report.md`](../chaos-bench/reports/20261202T052953Z/report.md) |
+| Started / finished (UTC) | 04:32:39 / 05:16:57 | 05:29:54 / 06:12:11 |
+| `ids.mode` (read from both replicas by the harness) | hilo | identity |
+
+- **Mode:** both reports are **SCORED**, with `./gradlew :chaos-bench:run --args="--target=local --scenario=T1,L1,F3"`.
+- **Commit:** `3b4a52870dc653c01d7dfbe0804c81672bbe4dec` for both, with a clean tree. Its runtime code is identical to `3f6ff4a`; the later commits change only docs and the harness's stack reset.
+- **Rubric:** v1.1, `reference_rps` 140 and `target_rps` 280, both unchanged.
+- **Environment:** the same laptop and chaos stack as the M7b baseline. Postgres configuration is unchanged from the baseline, including pg_stat_statements, which has been on since M1.
+- **Preparation, identical for both runs:**
+  - Docker Desktop restarted once, manually, before the InsertHeavy pair, not between these runs.
+  - `down -v --remove-orphans`, then `docker volume rm -f album-store_postgres-data` (0 album-store volumes left), then `up --build --wait`.
+  - A 300 s idle wait, then the run under `caffeinate -i`.
+  - AC power, and no thermal or performance warning.
+- **Background load:** the snapshot taken just before each run is in `top-cpu-before.txt` in each report.
+  - The Docker VM was the top process (37% before hilo, 72% before identity).
+  - A Homebrew `mongod` ran during all the M4 runs, using 4.8% before hilo and 0.2% before identity.
+- **Run health:** all 10 audits passed, every health probe was ready, and every run quiesced in 0.4–0.5 s. There were no INVALID runs.
+
+| Scenario | M7b baseline (identity, `20261202T012537Z`) | hilo | identity control |
+|---|---|---|---|
+| T1 | 13.3: median 186.3 rps (186.3 / 186.3 / 232.8) | 6.8: median 95.4 rps (95.4 / 149.0 / 95.4) | 6.8: median 95.4 rps (39.1 / 232.8 / 95.4) |
+| L1 | 20 | **0**: p99 album_get 185 ms, album_list 216 ms, album_create 421 ms, small_upload 985 ms, large_upload e2e 3346 ms | 20: p99 5 / 6 / 47 / 127 ms, e2e 391 ms |
+| F3 | 10 | 10 | 10 |
+| **T1 + L1 + F3** | **43.3** | **16.8** | **36.8** |
+
+**T1 is noise at this resolution.**
+- The identity control and the hilo run have the **same** T1 median (95.4 rps).
+- The control's own runs range from 39.1 to 232.8 rps, 7 ramp steps apart.
+- The control's median is 3 steps below the baseline's, with the same code and the same mode.
+- So no T1 difference between modes is claimed. Even the "one or two ramp steps" allowance is exceeded by identity against itself across sessions.
+
+**L1 differs: hilo 0 vs. 20 for the control, the only scenario where the modes differ.**
+- The hilo run had **stack-wide stall episodes**, and the identity control had none in any scenario.
+  - An episode is 3 or more requests over 1 s, with starts less than 5 s apart.
+  - The baseline had none in T1 or L1, and one 3-request episode in F3 during the injected latency.
+  - Counts from the per-request NDJSON in the report directories:
+
+| Hilo stall start (UTC) | Scenario | Slow requests | Max latency | Of which album_get/album_list |
+|---|---|---|---|---|
+| 04:57:31 | T1 run 2 | 83 | 3827 ms | 49 |
+| 04:59:18 | T1 run 2 | 38 | 2102 ms | 16 |
+| 05:00:56 | L1 | 89 | 5032 ms | 44 |
+| 05:02:46 | L1 | 9 | 3369 ms | 0 |
+| 05:04:45 | L1 | 143 | 4382 ms | 83 |
+
+- **Outside the episodes, L1 matched the baseline:** album_get p99 per minute was 5–10 ms.
+- **No errors:** there were no 503s in any hilo run, one no-response row in T1 run 2, and no WARN or ERROR lines in the api logs.
+- **Spacing:** episodes were about 95–120 s apart.
+
+**Allocator hypothesis checked, read-only, and not supported:**
+1. **No request thread holds a DB connection when it calls `HiLoIdAllocator.next()`.**
+   - There is no `@Transactional` in the request paths.
+   - `AlbumController` evaluates `ids.nextAlbumId()` before `albums.insert(...)` borrows a connection.
+   - `PhotoService` takes the id before the S3 PUT and before any DB call.
+   - Refill and prefetch do borrow from the same Hikari pool. But only allocating threads wait on the allocator lock, and they hold no connection, so there's no circular wait.
+   - Reads never call the allocator.
+2. **Hikari timeouts didn't reach clients.**
+   - A wait past the 2 s `connectionTimeout` returns 503 `DATABASE_UNAVAILABLE`, and there were none, while stalled requests took up to 5 s and still succeeded.
+   - Hikari pending-thread counts were **not recorded** during the runs; the harness reads Hikari only between runs, where active was 0 each time.
+3. **The stalls don't line up with block refills or prefetches.** I reconstructed the ids each stalled interval handed out from the 201 responses:
+   - 4 of the 5 episodes handed out only mid-block ids (offsets 128–978), so no block switch happened during them.
+   - Only 05:04:45 spans block edges (album 22000→23001, photo 14000→14001).
+   - Only 04:57:31 spans a prefetch trigger (offset 899).
+   - Several refill clusters had no stall, for example 05:06:42–05:09:14.
+   - The episodes don't follow the per-replica block cadence, which is about 134 s for albums and about 200 s for photos at L1's rate.
+
+**Conclusion: the stalls appeared only in the hilo run, but the allocator mechanism checked here doesn't explain them, and the cause is not determined.**
+- This is one hilo run against one identity run.
+- The background load differed: the Docker VM was the top process in both snapshots, and `mongod` used more CPU before hilo.
+- So it doesn't establish that hilo causes the stalls, and it doesn't rule hilo out either.
+- `ids.mode` stays **identity** by default. Enabling hilo needs a repeated hilo/identity pair with Hikari pending and Tomcat busy-thread metrics sampled during the run (see docs/PLAN.md).
+
 ## M7b baseline (local), 2026-12-02
 
 | | |
