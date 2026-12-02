@@ -1,0 +1,5333 @@
+{
+  "header" : {
+    "id" : "20261202T012537Z",
+    "mode" : "SCORED",
+    "target" : "local",
+    "commit" : "a381f3cf55d632f9fcff0e608d9f89f7f37e3585",
+    "dirtyTree" : false,
+    "rubricVersion" : "1.1",
+    "flags" : {
+      "insert.batching" : "off (M4 flag not implemented yet)",
+      "ids.mode" : "identity (M4 flag not implemented yet)",
+      "photos.routing" : "sync-only (routing flag not implemented yet)"
+    },
+    "environment" : "local docker compose: 2 api replicas (768 MB, 1 CPU) behind nginx, Postgres 16, LocalStack 4.14, Toxiproxy 2.13",
+    "startedAt" : "2026-12-02T01:25:37.220661Z",
+    "finishedAt" : "2026-12-02T02:59:14.512152Z"
+  },
+  "score" : {
+    "core" : {
+      "points" : 97.3,
+      "total" : 110
+    },
+    "full" : {
+      "points" : 97.3,
+      "total" : 110
+    }
+  },
+  "scenarios" : {
+    "T1" : {
+      "scenario" : "T1",
+      "status" : "SCORED",
+      "points" : 13.3,
+      "maxPoints" : 20,
+      "runs" : [ {
+        "scenario" : "T1",
+        "points" : 13.3,
+        "invalid" : false,
+        "gate" : null,
+        "criteria" : [ ],
+        "steps" : [ {
+          "rps" : 25.0,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 16.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 67.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 1.0,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 31.25,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 11.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 88.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9998222222222222,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 39.06,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 10.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 153.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 1.0001706775900323,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 48.83,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 12.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 137.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9998407172275696,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 61.04,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 7.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 57.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9997087520023299,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 76.29,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 7.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 188.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9996941495171932,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 95.37,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 7.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 59.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9998485431011381,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 119.21,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 5.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 93.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9999161144199312,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 149.01,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 8.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 134.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9999328904100396,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 186.26,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 39.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 260.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 1.0000357922617131,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 232.83,
+          "passed" : false,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 154.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : false,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 542.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : false,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9992030427541315,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        } ],
+        "t1Rps" : 186.26
+      }, {
+        "scenario" : "T1",
+        "points" : 13.3,
+        "invalid" : false,
+        "gate" : null,
+        "criteria" : [ ],
+        "steps" : [ {
+          "rps" : 25.0,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 9.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 69.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 1.0,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 31.25,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 11.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 58.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9998222222222222,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 39.06,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 8.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 65.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 1.0001706775900323,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 48.83,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 9.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 128.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9998407172275696,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 61.04,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 10.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 50.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9997087520023299,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 76.29,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 8.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 80.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9996941495171932,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 95.37,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 9.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 200.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9998485431011381,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 119.21,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 7.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 212.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9999161144199312,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 149.01,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 21.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 277.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9999328904100396,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 186.26,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 20.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 262.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 1.0000357922617131,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 232.83,
+          "passed" : false,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 32.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 302.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : false,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9999665946064605,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        } ],
+        "t1Rps" : 186.26
+      }, {
+        "scenario" : "T1",
+        "points" : 16.6,
+        "invalid" : false,
+        "gate" : null,
+        "criteria" : [ ],
+        "steps" : [ {
+          "rps" : 25.0,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 10.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 207.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 1.0,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 31.25,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 9.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 48.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9998222222222222,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 39.06,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 9.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 54.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 1.0001706775900323,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 48.83,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 9.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 91.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9998407172275696,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 61.04,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 7.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 45.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9997087520023299,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 76.29,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 8.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 49.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9996941495171932,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 95.37,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 7.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 53.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9998485431011381,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 119.21,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 6.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 281.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9999161144199312,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 149.01,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 7.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 210.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9999328904100396,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 186.26,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 12.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 236.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 1.0000357922617131,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 232.83,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 17.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 221.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 0.9998711506249194,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "rps" : 291.04,
+          "passed" : false,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 62.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : false,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 331.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : false,
+            "note" : ""
+          }, {
+            "metric" : "achieved_rate_ratio",
+            "op" : "≥",
+            "measured" : 1.00001527090587,
+            "limit" : 0.95,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        } ],
+        "t1Rps" : 232.83
+      } ],
+      "medianRun" : 1
+    },
+    "L1" : {
+      "scenario" : "L1",
+      "status" : "SCORED",
+      "points" : 20.0,
+      "maxPoints" : 20,
+      "runs" : [ {
+        "scenario" : "L1",
+        "points" : 20.0,
+        "invalid" : false,
+        "gate" : null,
+        "criteria" : [ {
+          "id" : "L1.album_get",
+          "points" : 5,
+          "awarded" : 5,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 5.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "id" : "L1.album_list",
+          "points" : 4,
+          "awarded" : 4,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 6.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "id" : "L1.album_create",
+          "points" : 3,
+          "awarded" : 3,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 56.0,
+            "limit" : 100.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "id" : "L1.small_upload",
+          "points" : 5,
+          "awarded" : 5,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 82.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "id" : "L1.large_upload",
+          "points" : 3,
+          "awarded" : 3,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "end_to_end_latency",
+            "op" : "<",
+            "measured" : 396.0,
+            "limit" : 2000.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          } ]
+        } ],
+        "steps" : [ ],
+        "t1Rps" : null
+      } ],
+      "medianRun" : 0
+    },
+    "F1" : {
+      "scenario" : "F1",
+      "status" : "SCORED",
+      "points" : 10.0,
+      "maxPoints" : 10,
+      "runs" : [ {
+        "scenario" : "F1",
+        "points" : 10.0,
+        "invalid" : false,
+        "gate" : null,
+        "criteria" : [ {
+          "id" : "F1.error_rate",
+          "points" : 5,
+          "awarded" : 5,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "<",
+            "measured" : 0.0,
+            "limit" : 0.01,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "id" : "F1.spike_duration",
+          "points" : 5,
+          "awarded" : 5,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "last_error_offset",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 5.0,
+            "unit" : "s",
+            "passed" : true,
+            "note" : ""
+          } ]
+        } ],
+        "steps" : [ ],
+        "t1Rps" : null
+      }, {
+        "scenario" : "F1",
+        "points" : 10.0,
+        "invalid" : false,
+        "gate" : null,
+        "criteria" : [ {
+          "id" : "F1.error_rate",
+          "points" : 5,
+          "awarded" : 5,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "<",
+            "measured" : 0.0,
+            "limit" : 0.01,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "id" : "F1.spike_duration",
+          "points" : 5,
+          "awarded" : 5,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "last_error_offset",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 5.0,
+            "unit" : "s",
+            "passed" : true,
+            "note" : ""
+          } ]
+        } ],
+        "steps" : [ ],
+        "t1Rps" : null
+      }, {
+        "scenario" : "F1",
+        "points" : 10.0,
+        "invalid" : false,
+        "gate" : null,
+        "criteria" : [ {
+          "id" : "F1.error_rate",
+          "points" : 5,
+          "awarded" : 5,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "<",
+            "measured" : 7.142857142857143E-4,
+            "limit" : 0.01,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "id" : "F1.spike_duration",
+          "points" : 5,
+          "awarded" : 5,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "last_error_offset",
+            "op" : "≤",
+            "measured" : 0.582,
+            "limit" : 5.0,
+            "unit" : "s",
+            "passed" : true,
+            "note" : ""
+          } ]
+        } ],
+        "steps" : [ ],
+        "t1Rps" : null
+      } ],
+      "medianRun" : 1
+    },
+    "F2" : {
+      "scenario" : "F2",
+      "status" : "SCORED",
+      "points" : 7.0,
+      "maxPoints" : 10,
+      "runs" : [ {
+        "scenario" : "F2",
+        "points" : 7.0,
+        "invalid" : false,
+        "gate" : null,
+        "criteria" : [ {
+          "id" : "F2.no_hung_requests",
+          "points" : 2,
+          "awarded" : 2,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "timeout_count",
+            "op" : "=",
+            "measured" : 0.0,
+            "limit" : 0.0,
+            "unit" : "count",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "id" : "F2.fast_503",
+          "points" : 3,
+          "awarded" : 0,
+          "passed" : false,
+          "thresholds" : [ {
+            "metric" : "latency",
+            "op" : "≤",
+            "measured" : 2102.0,
+            "limit" : 1000.0,
+            "unit" : "ms",
+            "passed" : false,
+            "note" : ""
+          } ]
+        }, {
+          "id" : "F2.errors_are_503",
+          "points" : 1,
+          "awarded" : 1,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "fraction_5xx_503_with_retry_after",
+            "op" : "=",
+            "measured" : 1.0,
+            "limit" : 1.0,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "id" : "F2.recovery",
+          "points" : 4,
+          "awarded" : 4,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "recovery_time",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 10.0,
+            "unit" : "s",
+            "passed" : true,
+            "note" : ""
+          } ]
+        } ],
+        "steps" : [ ],
+        "t1Rps" : null
+      } ],
+      "medianRun" : 0
+    },
+    "F3" : {
+      "scenario" : "F3",
+      "status" : "SCORED",
+      "points" : 10.0,
+      "maxPoints" : 10,
+      "runs" : [ {
+        "scenario" : "F3",
+        "points" : 10.0,
+        "invalid" : false,
+        "gate" : null,
+        "criteria" : [ {
+          "id" : "F3.reads_do_not_fail",
+          "points" : 4,
+          "awarded" : 4,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "id" : "F3.no_cascade",
+          "points" : 2,
+          "awarded" : 2,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.01,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "id" : "F3.no_hung_requests",
+          "points" : 2,
+          "awarded" : 2,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "timeout_count",
+            "op" : "=",
+            "measured" : 0.0,
+            "limit" : 0.0,
+            "unit" : "count",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "id" : "F3.recovery",
+          "points" : 2,
+          "awarded" : 2,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "recovery_time",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 10.0,
+            "unit" : "s",
+            "passed" : true,
+            "note" : ""
+          } ]
+        } ],
+        "steps" : [ ],
+        "t1Rps" : null
+      } ],
+      "medianRun" : 0
+    },
+    "F4" : {
+      "scenario" : "F4",
+      "status" : "SCORED",
+      "points" : 10.0,
+      "maxPoints" : 10,
+      "runs" : [ {
+        "scenario" : "F4",
+        "points" : 10.0,
+        "invalid" : false,
+        "gate" : null,
+        "criteria" : [ {
+          "id" : "F4.reads_unaffected_errors",
+          "points" : 3,
+          "awarded" : 3,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "id" : "F4.reads_unaffected_latency",
+          "points" : 2,
+          "awarded" : 2,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 9.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "id" : "F4.no_hung_requests",
+          "points" : 2,
+          "awarded" : 2,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "timeout_count",
+            "op" : "=",
+            "measured" : 0.0,
+            "limit" : 0.0,
+            "unit" : "count",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "id" : "F4.uploads_fail_fast",
+          "points" : 2,
+          "awarded" : 2,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "latency",
+            "op" : "≤",
+            "measured" : 144.0,
+            "limit" : 1000.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "id" : "F4.recovery",
+          "points" : 1,
+          "awarded" : 1,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "recovery_time",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 10.0,
+            "unit" : "s",
+            "passed" : true,
+            "note" : ""
+          } ]
+        } ],
+        "steps" : [ ],
+        "t1Rps" : null
+      } ],
+      "medianRun" : 0
+    },
+    "F5" : {
+      "scenario" : "F5",
+      "status" : "N/A",
+      "points" : 0.0,
+      "maxPoints" : 10,
+      "runs" : [ ],
+      "medianRun" : -1
+    },
+    "F6" : {
+      "scenario" : "F6",
+      "status" : "N/A",
+      "points" : 0.0,
+      "maxPoints" : 10,
+      "runs" : [ ],
+      "medianRun" : -1
+    },
+    "F7" : {
+      "scenario" : "F7",
+      "status" : "SCORED",
+      "points" : 10.0,
+      "maxPoints" : 10,
+      "runs" : [ {
+        "scenario" : "F7",
+        "points" : 10.0,
+        "invalid" : false,
+        "gate" : null,
+        "criteria" : [ {
+          "id" : "F7.no_unshed_errors",
+          "points" : 4,
+          "awarded" : 4,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "non_shed_error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.01,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "id" : "F7.shedding_is_fast",
+          "points" : 2,
+          "awarded" : 2,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "latency",
+            "op" : "≤",
+            "measured" : "NaN",
+            "limit" : 250.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : "no samples (passes)"
+          } ]
+        }, {
+          "id" : "F7.no_crash",
+          "points" : 2,
+          "awarded" : 2,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "container_exit_count",
+            "op" : "=",
+            "measured" : 0.0,
+            "limit" : 0.0,
+            "unit" : "count",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "id" : "F7.recovery",
+          "points" : 2,
+          "awarded" : 2,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "recovery_time",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 10.0,
+            "unit" : "s",
+            "passed" : true,
+            "note" : ""
+          } ]
+        } ],
+        "steps" : [ ],
+        "t1Rps" : null
+      } ],
+      "medianRun" : 0
+    },
+    "F8" : {
+      "scenario" : "F8",
+      "status" : "SCORED",
+      "points" : 10.0,
+      "maxPoints" : 10,
+      "runs" : [ {
+        "scenario" : "F8",
+        "points" : 10.0,
+        "invalid" : false,
+        "gate" : null,
+        "criteria" : [ {
+          "id" : "F8.always_4xx",
+          "points" : 5,
+          "awarded" : 5,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "non_4xx_count",
+            "op" : "=",
+            "measured" : 0.0,
+            "limit" : 0.0,
+            "unit" : "count",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "id" : "F8.mix_unaffected",
+          "points" : 3,
+          "awarded" : 3,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "id" : "F8.reads_unaffected",
+          "points" : 2,
+          "awarded" : 2,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 7.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          } ]
+        } ],
+        "steps" : [ ],
+        "t1Rps" : null
+      } ],
+      "medianRun" : 0
+    },
+    "F9" : {
+      "scenario" : "F9",
+      "status" : "SCORED",
+      "points" : 7.0,
+      "maxPoints" : 10,
+      "runs" : [ {
+        "scenario" : "F9",
+        "points" : 7.0,
+        "invalid" : false,
+        "gate" : null,
+        "criteria" : [ {
+          "id" : "F9.mix_unaffected",
+          "points" : 4,
+          "awarded" : 4,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "error_rate",
+            "op" : "≤",
+            "measured" : 0.0,
+            "limit" : 0.001,
+            "unit" : "ratio",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "id" : "F9.latency_unaffected",
+          "points" : 3,
+          "awarded" : 3,
+          "passed" : true,
+          "thresholds" : [ {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 7.0,
+            "limit" : 50.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          }, {
+            "metric" : "latency",
+            "op" : "<",
+            "measured" : 98.0,
+            "limit" : 300.0,
+            "unit" : "ms",
+            "passed" : true,
+            "note" : ""
+          } ]
+        }, {
+          "id" : "F9.threads_reclaimed",
+          "points" : 3,
+          "awarded" : 0,
+          "passed" : false,
+          "thresholds" : [ {
+            "metric" : "slow_client_server_end",
+            "op" : "≤",
+            "measured" : "Infinity",
+            "limit" : 60.0,
+            "unit" : "s",
+            "passed" : false,
+            "note" : ""
+          } ]
+        } ],
+        "steps" : [ ],
+        "t1Rps" : null
+      } ],
+      "medianRun" : 0
+    }
+  },
+  "latency" : {
+    "T1-run0" : {
+      "step_0_25.0rps" : {
+        "all" : {
+          "count" : 1125,
+          "errors" : 0,
+          "p50" : 5.0,
+          "p95" : 40.0,
+          "p99" : 174.0,
+          "max" : 370.0
+        },
+        "album_get" : {
+          "count" : 644,
+          "errors" : 0,
+          "p50" : 4.0,
+          "p95" : 11.0,
+          "p99" : 14.0,
+          "max" : 126.0
+        },
+        "album_list" : {
+          "count" : 174,
+          "errors" : 0,
+          "p50" : 5.0,
+          "p95" : 13.0,
+          "p99" : 23.0,
+          "max" : 71.0
+        },
+        "album_create" : {
+          "count" : 188,
+          "errors" : 0,
+          "p50" : 5.0,
+          "p95" : 14.0,
+          "p99" : 55.0,
+          "max" : 83.0
+        },
+        "small_upload" : {
+          "count" : 94,
+          "errors" : 0,
+          "p50" : 32.0,
+          "p95" : 56.0,
+          "p99" : 67.0,
+          "max" : 67.0
+        },
+        "large_upload" : {
+          "count" : 25,
+          "errors" : 0,
+          "p50" : 150.0,
+          "p95" : 285.0,
+          "p99" : 370.0,
+          "max" : 370.0
+        }
+      },
+      "step_1_31.25rps" : {
+        "all" : {
+          "count" : 1406,
+          "errors" : 0,
+          "p50" : 3.0,
+          "p95" : 38.0,
+          "p99" : 162.0,
+          "max" : 360.0
+        },
+        "album_get" : {
+          "count" : 803,
+          "errors" : 0,
+          "p50" : 3.0,
+          "p95" : 8.0,
+          "p99" : 10.0,
+          "max" : 23.0
+        },
+        "album_list" : {
+          "count" : 210,
+          "errors" : 0,
+          "p50" : 3.0,
+          "p95" : 10.0,
+          "p99" : 13.0,
+          "max" : 54.0
+        },
+        "album_create" : {
+          "count" : 240,
+          "errors" : 0,
+          "p50" : 4.0,
+          "p95" : 12.0,
+          "p99" : 18.0,
+          "max" : 135.0
+        },
+        "small_upload" : {
+          "count" : 121,
+          "errors" : 0,
+          "p50" : 33.0,
+          "p95" : 54.0,
+          "p99" : 88.0,
+          "max" : 130.0
+        },
+        "large_upload" : {
+          "count" : 32,
+          "errors" : 0,
+          "p50" : 148.0,
+          "p95" : 262.0,
+          "p99" : 360.0,
+          "max" : 360.0
+        }
+      },
+      "step_2_39.06rps" : {
+        "all" : {
+          "count" : 1758,
+          "errors" : 0,
+          "p50" : 3.0,
+          "p95" : 35.0,
+          "p99" : 151.0,
+          "max" : 298.0
+        },
+        "album_get" : {
+          "count" : 1030,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 7.0,
+          "p99" : 9.0,
+          "max" : 81.0
+        },
+        "album_list" : {
+          "count" : 258,
+          "errors" : 0,
+          "p50" : 3.0,
+          "p95" : 7.0,
+          "p99" : 12.0,
+          "max" : 30.0
+        },
+        "album_create" : {
+          "count" : 279,
+          "errors" : 0,
+          "p50" : 3.0,
+          "p95" : 9.0,
+          "p99" : 12.0,
+          "max" : 160.0
+        },
+        "small_upload" : {
+          "count" : 154,
+          "errors" : 0,
+          "p50" : 29.0,
+          "p95" : 49.0,
+          "p99" : 153.0,
+          "max" : 163.0
+        },
+        "large_upload" : {
+          "count" : 37,
+          "errors" : 0,
+          "p50" : 136.0,
+          "p95" : 271.0,
+          "p99" : 298.0,
+          "max" : 298.0
+        }
+      },
+      "step_3_48.83rps" : {
+        "all" : {
+          "count" : 2197,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 32.0,
+          "p99" : 146.0,
+          "max" : 322.0
+        },
+        "album_get" : {
+          "count" : 1319,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 6.0,
+          "p99" : 12.0,
+          "max" : 113.0
+        },
+        "album_list" : {
+          "count" : 323,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 7.0,
+          "p99" : 10.0,
+          "max" : 42.0
+        },
+        "album_create" : {
+          "count" : 333,
+          "errors" : 0,
+          "p50" : 3.0,
+          "p95" : 9.0,
+          "p99" : 31.0,
+          "max" : 180.0
+        },
+        "small_upload" : {
+          "count" : 175,
+          "errors" : 0,
+          "p50" : 28.0,
+          "p95" : 49.0,
+          "p99" : 137.0,
+          "max" : 182.0
+        },
+        "large_upload" : {
+          "count" : 47,
+          "errors" : 0,
+          "p50" : 121.0,
+          "p95" : 276.0,
+          "p99" : 322.0,
+          "max" : 322.0
+        }
+      },
+      "step_4_61.04rps" : {
+        "all" : {
+          "count" : 2746,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 29.0,
+          "p99" : 106.0,
+          "max" : 235.0
+        },
+        "album_get" : {
+          "count" : 1654,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 7.0,
+          "max" : 25.0
+        },
+        "album_list" : {
+          "count" : 403,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 5.0,
+          "p99" : 7.0,
+          "max" : 29.0
+        },
+        "album_create" : {
+          "count" : 414,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 7.0,
+          "p99" : 60.0,
+          "max" : 121.0
+        },
+        "small_upload" : {
+          "count" : 217,
+          "errors" : 0,
+          "p50" : 25.0,
+          "p95" : 45.0,
+          "p99" : 57.0,
+          "max" : 160.0
+        },
+        "large_upload" : {
+          "count" : 58,
+          "errors" : 0,
+          "p50" : 87.0,
+          "p95" : 220.0,
+          "p99" : 235.0,
+          "max" : 235.0
+        }
+      },
+      "step_5_76.29rps" : {
+        "all" : {
+          "count" : 3432,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 26.0,
+          "p99" : 113.0,
+          "max" : 338.0
+        },
+        "album_get" : {
+          "count" : 2060,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 6.0,
+          "max" : 26.0
+        },
+        "album_list" : {
+          "count" : 509,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 9.0,
+          "max" : 50.0
+        },
+        "album_create" : {
+          "count" : 524,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 6.0,
+          "p99" : 45.0,
+          "max" : 185.0
+        },
+        "small_upload" : {
+          "count" : 273,
+          "errors" : 0,
+          "p50" : 23.0,
+          "p95" : 42.0,
+          "p99" : 188.0,
+          "max" : 285.0
+        },
+        "large_upload" : {
+          "count" : 66,
+          "errors" : 0,
+          "p50" : 104.0,
+          "p95" : 241.0,
+          "p99" : 338.0,
+          "max" : 338.0
+        }
+      },
+      "step_6_95.37rps" : {
+        "all" : {
+          "count" : 4291,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 24.0,
+          "p99" : 113.0,
+          "max" : 302.0
+        },
+        "album_get" : {
+          "count" : 2597,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 3.0,
+          "p99" : 7.0,
+          "max" : 26.0
+        },
+        "album_list" : {
+          "count" : 627,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 9.0,
+          "max" : 20.0
+        },
+        "album_create" : {
+          "count" : 659,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 6.0,
+          "p99" : 76.0,
+          "max" : 171.0
+        },
+        "small_upload" : {
+          "count" : 327,
+          "errors" : 0,
+          "p50" : 22.0,
+          "p95" : 42.0,
+          "p99" : 59.0,
+          "max" : 156.0
+        },
+        "large_upload" : {
+          "count" : 81,
+          "errors" : 0,
+          "p50" : 107.0,
+          "p95" : 234.0,
+          "p99" : 302.0,
+          "max" : 302.0
+        }
+      },
+      "step_7_119.21rps" : {
+        "all" : {
+          "count" : 5364,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 23.0,
+          "p99" : 112.0,
+          "max" : 384.0
+        },
+        "album_get" : {
+          "count" : 3268,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 2.0,
+          "p99" : 6.0,
+          "max" : 177.0
+        },
+        "album_list" : {
+          "count" : 781,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 3.0,
+          "p99" : 5.0,
+          "max" : 39.0
+        },
+        "album_create" : {
+          "count" : 789,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 20.0,
+          "max" : 120.0
+        },
+        "small_upload" : {
+          "count" : 421,
+          "errors" : 0,
+          "p50" : 21.0,
+          "p95" : 38.0,
+          "p99" : 93.0,
+          "max" : 180.0
+        },
+        "large_upload" : {
+          "count" : 105,
+          "errors" : 0,
+          "p50" : 95.0,
+          "p95" : 292.0,
+          "p99" : 356.0,
+          "max" : 384.0
+        }
+      },
+      "step_8_149.01rps" : {
+        "all" : {
+          "count" : 6705,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 24.0,
+          "p99" : 121.0,
+          "max" : 490.0
+        },
+        "album_get" : {
+          "count" : 4063,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 2.0,
+          "p99" : 8.0,
+          "max" : 34.0
+        },
+        "album_list" : {
+          "count" : 987,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 3.0,
+          "p99" : 9.0,
+          "max" : 86.0
+        },
+        "album_create" : {
+          "count" : 985,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 90.0,
+          "max" : 225.0
+        },
+        "small_upload" : {
+          "count" : 536,
+          "errors" : 0,
+          "p50" : 20.0,
+          "p95" : 41.0,
+          "p99" : 134.0,
+          "max" : 238.0
+        },
+        "large_upload" : {
+          "count" : 134,
+          "errors" : 0,
+          "p50" : 97.0,
+          "p95" : 312.0,
+          "p99" : 457.0,
+          "max" : 490.0
+        }
+      },
+      "step_9_186.26rps" : {
+        "all" : {
+          "count" : 8382,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 28.0,
+          "p99" : 165.0,
+          "max" : 821.0
+        },
+        "album_get" : {
+          "count" : 5027,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 3.0,
+          "p99" : 41.0,
+          "max" : 433.0
+        },
+        "album_list" : {
+          "count" : 1255,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 36.0,
+          "max" : 379.0
+        },
+        "album_create" : {
+          "count" : 1245,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 7.0,
+          "p99" : 157.0,
+          "max" : 441.0
+        },
+        "small_upload" : {
+          "count" : 680,
+          "errors" : 0,
+          "p50" : 20.0,
+          "p95" : 60.0,
+          "p99" : 260.0,
+          "max" : 592.0
+        },
+        "large_upload" : {
+          "count" : 175,
+          "errors" : 0,
+          "p50" : 114.0,
+          "p95" : 424.0,
+          "p99" : 690.0,
+          "max" : 821.0
+        }
+      },
+      "step_10_232.83rps" : {
+        "all" : {
+          "count" : 10469,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 45.0,
+          "p99" : 300.0,
+          "max" : 900.0
+        },
+        "album_get" : {
+          "count" : 6267,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 6.0,
+          "p99" : 154.0,
+          "max" : 474.0
+        },
+        "album_list" : {
+          "count" : 1547,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 8.0,
+          "p99" : 186.0,
+          "max" : 440.0
+        },
+        "album_create" : {
+          "count" : 1560,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 26.0,
+          "p99" : 437.0,
+          "max" : 711.0
+        },
+        "small_upload" : {
+          "count" : 875,
+          "errors" : 0,
+          "p50" : 21.0,
+          "p95" : 132.0,
+          "p99" : 542.0,
+          "max" : 684.0
+        },
+        "large_upload" : {
+          "count" : 220,
+          "errors" : 0,
+          "p50" : 119.0,
+          "p95" : 509.0,
+          "p99" : 742.0,
+          "max" : 900.0
+        }
+      }
+    },
+    "T1-run1" : {
+      "step_0_25.0rps" : {
+        "all" : {
+          "count" : 1125,
+          "errors" : 0,
+          "p50" : 3.0,
+          "p95" : 34.0,
+          "p99" : 103.0,
+          "max" : 230.0
+        },
+        "album_get" : {
+          "count" : 643,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 7.0,
+          "p99" : 9.0,
+          "max" : 29.0
+        },
+        "album_list" : {
+          "count" : 174,
+          "errors" : 0,
+          "p50" : 3.0,
+          "p95" : 8.0,
+          "p99" : 14.0,
+          "max" : 15.0
+        },
+        "album_create" : {
+          "count" : 189,
+          "errors" : 0,
+          "p50" : 4.0,
+          "p95" : 10.0,
+          "p99" : 18.0,
+          "max" : 68.0
+        },
+        "small_upload" : {
+          "count" : 94,
+          "errors" : 0,
+          "p50" : 28.0,
+          "p95" : 48.0,
+          "p99" : 69.0,
+          "max" : 69.0
+        },
+        "large_upload" : {
+          "count" : 25,
+          "errors" : 0,
+          "p50" : 103.0,
+          "p95" : 178.0,
+          "p99" : 230.0,
+          "max" : 230.0
+        }
+      },
+      "step_1_31.25rps" : {
+        "all" : {
+          "count" : 1406,
+          "errors" : 0,
+          "p50" : 3.0,
+          "p95" : 28.0,
+          "p99" : 109.0,
+          "max" : 255.0
+        },
+        "album_get" : {
+          "count" : 803,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 7.0,
+          "p99" : 9.0,
+          "max" : 19.0
+        },
+        "album_list" : {
+          "count" : 210,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 8.0,
+          "p99" : 11.0,
+          "max" : 11.0
+        },
+        "album_create" : {
+          "count" : 240,
+          "errors" : 0,
+          "p50" : 3.0,
+          "p95" : 9.0,
+          "p99" : 26.0,
+          "max" : 35.0
+        },
+        "small_upload" : {
+          "count" : 121,
+          "errors" : 0,
+          "p50" : 23.0,
+          "p95" : 46.0,
+          "p99" : 58.0,
+          "max" : 99.0
+        },
+        "large_upload" : {
+          "count" : 32,
+          "errors" : 0,
+          "p50" : 99.0,
+          "p95" : 191.0,
+          "p99" : 255.0,
+          "max" : 255.0
+        }
+      },
+      "step_2_39.06rps" : {
+        "all" : {
+          "count" : 1758,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 29.0,
+          "p99" : 109.0,
+          "max" : 224.0
+        },
+        "album_get" : {
+          "count" : 1030,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 6.0,
+          "p99" : 8.0,
+          "max" : 19.0
+        },
+        "album_list" : {
+          "count" : 258,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 7.0,
+          "p99" : 9.0,
+          "max" : 13.0
+        },
+        "album_create" : {
+          "count" : 279,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 9.0,
+          "p99" : 17.0,
+          "max" : 44.0
+        },
+        "small_upload" : {
+          "count" : 154,
+          "errors" : 0,
+          "p50" : 24.0,
+          "p95" : 49.0,
+          "p99" : 65.0,
+          "max" : 75.0
+        },
+        "large_upload" : {
+          "count" : 37,
+          "errors" : 0,
+          "p50" : 109.0,
+          "p95" : 222.0,
+          "p99" : 224.0,
+          "max" : 224.0
+        }
+      },
+      "step_3_48.83rps" : {
+        "all" : {
+          "count" : 2197,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 28.0,
+          "p99" : 110.0,
+          "max" : 304.0
+        },
+        "album_get" : {
+          "count" : 1318,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 6.0,
+          "p99" : 9.0,
+          "max" : 115.0
+        },
+        "album_list" : {
+          "count" : 323,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 6.0,
+          "p99" : 9.0,
+          "max" : 12.0
+        },
+        "album_create" : {
+          "count" : 334,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 8.0,
+          "p99" : 12.0,
+          "max" : 23.0
+        },
+        "small_upload" : {
+          "count" : 175,
+          "errors" : 0,
+          "p50" : 23.0,
+          "p95" : 50.0,
+          "p99" : 128.0,
+          "max" : 177.0
+        },
+        "large_upload" : {
+          "count" : 47,
+          "errors" : 0,
+          "p50" : 92.0,
+          "p95" : 183.0,
+          "p99" : 304.0,
+          "max" : 304.0
+        }
+      },
+      "step_4_61.04rps" : {
+        "all" : {
+          "count" : 2746,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 27.0,
+          "p99" : 99.0,
+          "max" : 256.0
+        },
+        "album_get" : {
+          "count" : 1654,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 9.0,
+          "max" : 23.0
+        },
+        "album_list" : {
+          "count" : 403,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 6.0,
+          "p99" : 12.0,
+          "max" : 37.0
+        },
+        "album_create" : {
+          "count" : 414,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 7.0,
+          "p99" : 35.0,
+          "max" : 113.0
+        },
+        "small_upload" : {
+          "count" : 217,
+          "errors" : 0,
+          "p50" : 24.0,
+          "p95" : 42.0,
+          "p99" : 50.0,
+          "max" : 66.0
+        },
+        "large_upload" : {
+          "count" : 58,
+          "errors" : 0,
+          "p50" : 90.0,
+          "p95" : 180.0,
+          "p99" : 256.0,
+          "max" : 256.0
+        }
+      },
+      "step_5_76.29rps" : {
+        "all" : {
+          "count" : 3432,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 24.0,
+          "p99" : 96.0,
+          "max" : 235.0
+        },
+        "album_get" : {
+          "count" : 2060,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 8.0,
+          "max" : 31.0
+        },
+        "album_list" : {
+          "count" : 508,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 9.0,
+          "max" : 97.0
+        },
+        "album_create" : {
+          "count" : 525,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 6.0,
+          "p99" : 32.0,
+          "max" : 90.0
+        },
+        "small_upload" : {
+          "count" : 273,
+          "errors" : 0,
+          "p50" : 21.0,
+          "p95" : 43.0,
+          "p99" : 80.0,
+          "max" : 100.0
+        },
+        "large_upload" : {
+          "count" : 66,
+          "errors" : 0,
+          "p50" : 96.0,
+          "p95" : 172.0,
+          "p99" : 235.0,
+          "max" : 235.0
+        }
+      },
+      "step_6_95.37rps" : {
+        "all" : {
+          "count" : 4291,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 23.0,
+          "p99" : 113.0,
+          "max" : 557.0
+        },
+        "album_get" : {
+          "count" : 2597,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 3.0,
+          "p99" : 9.0,
+          "max" : 120.0
+        },
+        "album_list" : {
+          "count" : 627,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 14.0,
+          "max" : 56.0
+        },
+        "album_create" : {
+          "count" : 659,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 150.0,
+          "max" : 308.0
+        },
+        "small_upload" : {
+          "count" : 327,
+          "errors" : 0,
+          "p50" : 19.0,
+          "p95" : 45.0,
+          "p99" : 200.0,
+          "max" : 367.0
+        },
+        "large_upload" : {
+          "count" : 81,
+          "errors" : 0,
+          "p50" : 83.0,
+          "p95" : 231.0,
+          "p99" : 557.0,
+          "max" : 557.0
+        }
+      },
+      "step_7_119.21rps" : {
+        "all" : {
+          "count" : 5364,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 22.0,
+          "p99" : 111.0,
+          "max" : 448.0
+        },
+        "album_get" : {
+          "count" : 3267,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 3.0,
+          "p99" : 7.0,
+          "max" : 62.0
+        },
+        "album_list" : {
+          "count" : 781,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 3.0,
+          "p99" : 6.0,
+          "max" : 80.0
+        },
+        "album_create" : {
+          "count" : 790,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 101.0,
+          "max" : 420.0
+        },
+        "small_upload" : {
+          "count" : 421,
+          "errors" : 0,
+          "p50" : 19.0,
+          "p95" : 39.0,
+          "p99" : 212.0,
+          "max" : 448.0
+        },
+        "large_upload" : {
+          "count" : 105,
+          "errors" : 0,
+          "p50" : 91.0,
+          "p95" : 221.0,
+          "p99" : 301.0,
+          "max" : 368.0
+        }
+      },
+      "step_8_149.01rps" : {
+        "all" : {
+          "count" : 6705,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 26.0,
+          "p99" : 144.0,
+          "max" : 708.0
+        },
+        "album_get" : {
+          "count" : 4073,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 3.0,
+          "p99" : 21.0,
+          "max" : 110.0
+        },
+        "album_list" : {
+          "count" : 980,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 23.0,
+          "max" : 97.0
+        },
+        "album_create" : {
+          "count" : 984,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 17.0,
+          "p99" : 255.0,
+          "max" : 444.0
+        },
+        "small_upload" : {
+          "count" : 531,
+          "errors" : 0,
+          "p50" : 19.0,
+          "p95" : 60.0,
+          "p99" : 277.0,
+          "max" : 507.0
+        },
+        "large_upload" : {
+          "count" : 137,
+          "errors" : 0,
+          "p50" : 106.0,
+          "p95" : 296.0,
+          "p99" : 543.0,
+          "max" : 708.0
+        }
+      },
+      "step_9_186.26rps" : {
+        "all" : {
+          "count" : 8382,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 24.0,
+          "p99" : 149.0,
+          "max" : 654.0
+        },
+        "album_get" : {
+          "count" : 5029,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 3.0,
+          "p99" : 21.0,
+          "max" : 186.0
+        },
+        "album_list" : {
+          "count" : 1255,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 3.0,
+          "p99" : 17.0,
+          "max" : 170.0
+        },
+        "album_create" : {
+          "count" : 1244,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 7.0,
+          "p99" : 239.0,
+          "max" : 497.0
+        },
+        "small_upload" : {
+          "count" : 680,
+          "errors" : 0,
+          "p50" : 19.0,
+          "p95" : 47.0,
+          "p99" : 262.0,
+          "max" : 570.0
+        },
+        "large_upload" : {
+          "count" : 174,
+          "errors" : 0,
+          "p50" : 111.0,
+          "p95" : 277.0,
+          "p99" : 525.0,
+          "max" : 654.0
+        }
+      },
+      "step_10_232.83rps" : {
+        "all" : {
+          "count" : 10477,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 28.0,
+          "p99" : 169.0,
+          "max" : 605.0
+        },
+        "album_get" : {
+          "count" : 6273,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 3.0,
+          "p99" : 36.0,
+          "max" : 223.0
+        },
+        "album_list" : {
+          "count" : 1547,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 3.0,
+          "p99" : 28.0,
+          "max" : 211.0
+        },
+        "album_create" : {
+          "count" : 1561,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 9.0,
+          "p99" : 220.0,
+          "max" : 436.0
+        },
+        "small_upload" : {
+          "count" : 876,
+          "errors" : 0,
+          "p50" : 19.0,
+          "p95" : 94.0,
+          "p99" : 302.0,
+          "max" : 536.0
+        },
+        "large_upload" : {
+          "count" : 220,
+          "errors" : 0,
+          "p50" : 113.0,
+          "p95" : 313.0,
+          "p99" : 560.0,
+          "max" : 605.0
+        }
+      }
+    },
+    "T1-run2" : {
+      "step_0_25.0rps" : {
+        "all" : {
+          "count" : 1125,
+          "errors" : 0,
+          "p50" : 3.0,
+          "p95" : 31.0,
+          "p99" : 130.0,
+          "max" : 207.0
+        },
+        "album_get" : {
+          "count" : 643,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 7.0,
+          "p99" : 10.0,
+          "max" : 17.0
+        },
+        "album_list" : {
+          "count" : 174,
+          "errors" : 0,
+          "p50" : 3.0,
+          "p95" : 7.0,
+          "p99" : 10.0,
+          "max" : 11.0
+        },
+        "album_create" : {
+          "count" : 189,
+          "errors" : 0,
+          "p50" : 3.0,
+          "p95" : 9.0,
+          "p99" : 18.0,
+          "max" : 33.0
+        },
+        "small_upload" : {
+          "count" : 94,
+          "errors" : 0,
+          "p50" : 27.0,
+          "p95" : 47.0,
+          "p99" : 207.0,
+          "max" : 207.0
+        },
+        "large_upload" : {
+          "count" : 25,
+          "errors" : 0,
+          "p50" : 121.0,
+          "p95" : 161.0,
+          "p99" : 196.0,
+          "max" : 196.0
+        }
+      },
+      "step_1_31.25rps" : {
+        "all" : {
+          "count" : 1406,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 29.0,
+          "p99" : 108.0,
+          "max" : 193.0
+        },
+        "album_get" : {
+          "count" : 803,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 7.0,
+          "p99" : 9.0,
+          "max" : 33.0
+        },
+        "album_list" : {
+          "count" : 210,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 7.0,
+          "p99" : 9.0,
+          "max" : 10.0
+        },
+        "album_create" : {
+          "count" : 240,
+          "errors" : 0,
+          "p50" : 3.0,
+          "p95" : 8.0,
+          "p99" : 12.0,
+          "max" : 45.0
+        },
+        "small_upload" : {
+          "count" : 121,
+          "errors" : 0,
+          "p50" : 25.0,
+          "p95" : 45.0,
+          "p99" : 48.0,
+          "max" : 107.0
+        },
+        "large_upload" : {
+          "count" : 32,
+          "errors" : 0,
+          "p50" : 97.0,
+          "p95" : 171.0,
+          "p99" : 193.0,
+          "max" : 193.0
+        }
+      },
+      "step_2_39.06rps" : {
+        "all" : {
+          "count" : 1758,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 28.0,
+          "p99" : 113.0,
+          "max" : 216.0
+        },
+        "album_get" : {
+          "count" : 1030,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 6.0,
+          "p99" : 9.0,
+          "max" : 26.0
+        },
+        "album_list" : {
+          "count" : 258,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 6.0,
+          "p99" : 9.0,
+          "max" : 13.0
+        },
+        "album_create" : {
+          "count" : 279,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 9.0,
+          "p99" : 39.0,
+          "max" : 77.0
+        },
+        "small_upload" : {
+          "count" : 154,
+          "errors" : 0,
+          "p50" : 24.0,
+          "p95" : 45.0,
+          "p99" : 54.0,
+          "max" : 75.0
+        },
+        "large_upload" : {
+          "count" : 37,
+          "errors" : 0,
+          "p50" : 111.0,
+          "p95" : 180.0,
+          "p99" : 216.0,
+          "max" : 216.0
+        }
+      },
+      "step_3_48.83rps" : {
+        "all" : {
+          "count" : 2197,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 29.0,
+          "p99" : 103.0,
+          "max" : 201.0
+        },
+        "album_get" : {
+          "count" : 1318,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 6.0,
+          "p99" : 9.0,
+          "max" : 28.0
+        },
+        "album_list" : {
+          "count" : 323,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 6.0,
+          "p99" : 8.0,
+          "max" : 11.0
+        },
+        "album_create" : {
+          "count" : 334,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 7.0,
+          "p99" : 18.0,
+          "max" : 87.0
+        },
+        "small_upload" : {
+          "count" : 175,
+          "errors" : 0,
+          "p50" : 23.0,
+          "p95" : 47.0,
+          "p99" : 91.0,
+          "max" : 92.0
+        },
+        "large_upload" : {
+          "count" : 47,
+          "errors" : 0,
+          "p50" : 93.0,
+          "p95" : 198.0,
+          "p99" : 201.0,
+          "max" : 201.0
+        }
+      },
+      "step_4_61.04rps" : {
+        "all" : {
+          "count" : 2746,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 26.0,
+          "p99" : 98.0,
+          "max" : 253.0
+        },
+        "album_get" : {
+          "count" : 1654,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 7.0,
+          "max" : 54.0
+        },
+        "album_list" : {
+          "count" : 403,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 7.0,
+          "max" : 37.0
+        },
+        "album_create" : {
+          "count" : 414,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 7.0,
+          "p99" : 56.0,
+          "max" : 253.0
+        },
+        "small_upload" : {
+          "count" : 217,
+          "errors" : 0,
+          "p50" : 21.0,
+          "p95" : 40.0,
+          "p99" : 45.0,
+          "max" : 47.0
+        },
+        "large_upload" : {
+          "count" : 58,
+          "errors" : 0,
+          "p50" : 78.0,
+          "p95" : 177.0,
+          "p99" : 184.0,
+          "max" : 184.0
+        }
+      },
+      "step_5_76.29rps" : {
+        "all" : {
+          "count" : 3432,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 24.0,
+          "p99" : 102.0,
+          "max" : 311.0
+        },
+        "album_get" : {
+          "count" : 2060,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 8.0,
+          "max" : 116.0
+        },
+        "album_list" : {
+          "count" : 508,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 7.0,
+          "max" : 39.0
+        },
+        "album_create" : {
+          "count" : 525,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 6.0,
+          "p99" : 77.0,
+          "max" : 311.0
+        },
+        "small_upload" : {
+          "count" : 273,
+          "errors" : 0,
+          "p50" : 21.0,
+          "p95" : 38.0,
+          "p99" : 49.0,
+          "max" : 53.0
+        },
+        "large_upload" : {
+          "count" : 66,
+          "errors" : 0,
+          "p50" : 96.0,
+          "p95" : 188.0,
+          "p99" : 293.0,
+          "max" : 293.0
+        }
+      },
+      "step_6_95.37rps" : {
+        "all" : {
+          "count" : 4291,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 23.0,
+          "p99" : 97.0,
+          "max" : 353.0
+        },
+        "album_get" : {
+          "count" : 2597,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 7.0,
+          "max" : 115.0
+        },
+        "album_list" : {
+          "count" : 628,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 8.0,
+          "max" : 20.0
+        },
+        "album_create" : {
+          "count" : 657,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 7.0,
+          "p99" : 64.0,
+          "max" : 164.0
+        },
+        "small_upload" : {
+          "count" : 327,
+          "errors" : 0,
+          "p50" : 20.0,
+          "p95" : 40.0,
+          "p99" : 53.0,
+          "max" : 155.0
+        },
+        "large_upload" : {
+          "count" : 82,
+          "errors" : 0,
+          "p50" : 90.0,
+          "p95" : 243.0,
+          "p99" : 353.0,
+          "max" : 353.0
+        }
+      },
+      "step_7_119.21rps" : {
+        "all" : {
+          "count" : 5364,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 22.0,
+          "p99" : 125.0,
+          "max" : 717.0
+        },
+        "album_get" : {
+          "count" : 3266,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 3.0,
+          "p99" : 6.0,
+          "max" : 59.0
+        },
+        "album_list" : {
+          "count" : 782,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 3.0,
+          "p99" : 7.0,
+          "max" : 39.0
+        },
+        "album_create" : {
+          "count" : 790,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 295.0,
+          "max" : 570.0
+        },
+        "small_upload" : {
+          "count" : 421,
+          "errors" : 0,
+          "p50" : 19.0,
+          "p95" : 43.0,
+          "p99" : 281.0,
+          "max" : 594.0
+        },
+        "large_upload" : {
+          "count" : 105,
+          "errors" : 0,
+          "p50" : 87.0,
+          "p95" : 308.0,
+          "p99" : 644.0,
+          "max" : 717.0
+        }
+      },
+      "step_8_149.01rps" : {
+        "all" : {
+          "count" : 6705,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 22.0,
+          "p99" : 126.0,
+          "max" : 573.0
+        },
+        "album_get" : {
+          "count" : 4074,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 2.0,
+          "p99" : 7.0,
+          "max" : 144.0
+        },
+        "album_list" : {
+          "count" : 978,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 3.0,
+          "p99" : 7.0,
+          "max" : 90.0
+        },
+        "album_create" : {
+          "count" : 984,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 125.0,
+          "max" : 353.0
+        },
+        "small_upload" : {
+          "count" : 532,
+          "errors" : 0,
+          "p50" : 18.0,
+          "p95" : 44.0,
+          "p99" : 210.0,
+          "max" : 269.0
+        },
+        "large_upload" : {
+          "count" : 137,
+          "errors" : 0,
+          "p50" : 97.0,
+          "p95" : 210.0,
+          "p99" : 372.0,
+          "max" : 573.0
+        }
+      },
+      "step_9_186.26rps" : {
+        "all" : {
+          "count" : 8382,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 23.0,
+          "p99" : 142.0,
+          "max" : 560.0
+        },
+        "album_get" : {
+          "count" : 5028,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 2.0,
+          "p99" : 12.0,
+          "max" : 98.0
+        },
+        "album_list" : {
+          "count" : 1255,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 3.0,
+          "p99" : 10.0,
+          "max" : 120.0
+        },
+        "album_create" : {
+          "count" : 1245,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 7.0,
+          "p99" : 256.0,
+          "max" : 384.0
+        },
+        "small_upload" : {
+          "count" : 680,
+          "errors" : 0,
+          "p50" : 18.0,
+          "p95" : 43.0,
+          "p99" : 236.0,
+          "max" : 468.0
+        },
+        "large_upload" : {
+          "count" : 174,
+          "errors" : 0,
+          "p50" : 104.0,
+          "p95" : 268.0,
+          "p99" : 498.0,
+          "max" : 560.0
+        }
+      },
+      "step_10_232.83rps" : {
+        "all" : {
+          "count" : 10476,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 25.0,
+          "p99" : 144.0,
+          "max" : 607.0
+        },
+        "album_get" : {
+          "count" : 6272,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 2.0,
+          "p99" : 18.0,
+          "max" : 204.0
+        },
+        "album_list" : {
+          "count" : 1547,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 3.0,
+          "p99" : 16.0,
+          "max" : 58.0
+        },
+        "album_create" : {
+          "count" : 1561,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 7.0,
+          "p99" : 185.0,
+          "max" : 368.0
+        },
+        "small_upload" : {
+          "count" : 876,
+          "errors" : 0,
+          "p50" : 18.0,
+          "p95" : 51.0,
+          "p99" : 221.0,
+          "max" : 324.0
+        },
+        "large_upload" : {
+          "count" : 220,
+          "errors" : 0,
+          "p50" : 112.0,
+          "p95" : 298.0,
+          "p99" : 465.0,
+          "max" : 607.0
+        }
+      },
+      "step_11_291.04rps" : {
+        "all" : {
+          "count" : 13097,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 41.0,
+          "p99" : 189.0,
+          "max" : 863.0
+        },
+        "album_get" : {
+          "count" : 7859,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 11.0,
+          "p99" : 65.0,
+          "max" : 318.0
+        },
+        "album_list" : {
+          "count" : 1954,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 9.0,
+          "p99" : 50.0,
+          "max" : 321.0
+        },
+        "album_create" : {
+          "count" : 1946,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 26.0,
+          "p99" : 186.0,
+          "max" : 418.0
+        },
+        "small_upload" : {
+          "count" : 1062,
+          "errors" : 0,
+          "p50" : 20.0,
+          "p95" : 134.0,
+          "p99" : 331.0,
+          "max" : 575.0
+        },
+        "large_upload" : {
+          "count" : 276,
+          "errors" : 0,
+          "p50" : 121.0,
+          "p95" : 532.0,
+          "p99" : 775.0,
+          "max" : 863.0
+        }
+      }
+    },
+    "L1-run0" : {
+      "scored" : {
+        "all" : {
+          "count" : 58799,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 22.0,
+          "p99" : 111.0,
+          "max" : 580.0
+        },
+        "album_get" : {
+          "count" : 35471,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 3.0,
+          "p99" : 5.0,
+          "max" : 108.0
+        },
+        "album_list" : {
+          "count" : 8674,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 6.0,
+          "max" : 127.0
+        },
+        "album_create" : {
+          "count" : 8771,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 56.0,
+          "max" : 252.0
+        },
+        "small_upload" : {
+          "count" : 4711,
+          "errors" : 0,
+          "p50" : 19.0,
+          "p95" : 37.0,
+          "p99" : 82.0,
+          "max" : 433.0
+        },
+        "large_upload" : {
+          "count" : 1172,
+          "errors" : 0,
+          "p50" : 99.0,
+          "p95" : 207.0,
+          "p99" : 396.0,
+          "max" : 580.0
+        }
+      }
+    },
+    "F1-run0" : {
+      "pre_fault" : {
+        "all" : {
+          "count" : 8394,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 25.0,
+          "p99" : 105.0,
+          "max" : 390.0
+        },
+        "album_get" : {
+          "count" : 5048,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 7.0,
+          "max" : 80.0
+        },
+        "album_list" : {
+          "count" : 1255,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 8.0,
+          "max" : 29.0
+        },
+        "album_create" : {
+          "count" : 1257,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 6.0,
+          "p99" : 11.0,
+          "max" : 198.0
+        },
+        "small_upload" : {
+          "count" : 669,
+          "errors" : 0,
+          "p50" : 21.0,
+          "p95" : 42.0,
+          "p99" : 80.0,
+          "max" : 272.0
+        },
+        "large_upload" : {
+          "count" : 165,
+          "errors" : 0,
+          "p50" : 99.0,
+          "p95" : 199.0,
+          "p99" : 382.0,
+          "max" : 390.0
+        }
+      },
+      "fault" : {
+        "all" : {
+          "count" : 2632,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 23.0,
+          "p99" : 116.0,
+          "max" : 482.0
+        },
+        "album_get" : {
+          "count" : 1560,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 6.0,
+          "max" : 25.0
+        },
+        "album_list" : {
+          "count" : 395,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 7.0,
+          "max" : 13.0
+        },
+        "album_create" : {
+          "count" : 392,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 6.0,
+          "p99" : 68.0,
+          "max" : 170.0
+        },
+        "small_upload" : {
+          "count" : 224,
+          "errors" : 0,
+          "p50" : 19.0,
+          "p95" : 38.0,
+          "p99" : 109.0,
+          "max" : 293.0
+        },
+        "large_upload" : {
+          "count" : 61,
+          "errors" : 0,
+          "p50" : 102.0,
+          "p95" : 164.0,
+          "p99" : 482.0,
+          "max" : 482.0
+        }
+      },
+      "post_fault" : {
+        "all" : {
+          "count" : 7874,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 27.0,
+          "p99" : 119.0,
+          "max" : 844.0
+        },
+        "album_get" : {
+          "count" : 4741,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 8.0,
+          "max" : 121.0
+        },
+        "album_list" : {
+          "count" : 1177,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 5.0,
+          "p99" : 13.0,
+          "max" : 71.0
+        },
+        "album_create" : {
+          "count" : 1164,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 7.0,
+          "p99" : 47.0,
+          "max" : 300.0
+        },
+        "small_upload" : {
+          "count" : 628,
+          "errors" : 0,
+          "p50" : 22.0,
+          "p95" : 46.0,
+          "p99" : 169.0,
+          "max" : 844.0
+        },
+        "large_upload" : {
+          "count" : 164,
+          "errors" : 0,
+          "p50" : 101.0,
+          "p95" : 220.0,
+          "p99" : 448.0,
+          "max" : 758.0
+        }
+      }
+    },
+    "F1-run1" : {
+      "pre_fault" : {
+        "all" : {
+          "count" : 8394,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 25.0,
+          "p99" : 118.0,
+          "max" : 490.0
+        },
+        "album_get" : {
+          "count" : 5048,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 6.0,
+          "max" : 121.0
+        },
+        "album_list" : {
+          "count" : 1255,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 6.0,
+          "max" : 152.0
+        },
+        "album_create" : {
+          "count" : 1257,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 7.0,
+          "p99" : 67.0,
+          "max" : 266.0
+        },
+        "small_upload" : {
+          "count" : 669,
+          "errors" : 0,
+          "p50" : 22.0,
+          "p95" : 41.0,
+          "p99" : 104.0,
+          "max" : 288.0
+        },
+        "large_upload" : {
+          "count" : 165,
+          "errors" : 0,
+          "p50" : 99.0,
+          "p95" : 198.0,
+          "p99" : 440.0,
+          "max" : 490.0
+        }
+      },
+      "fault" : {
+        "all" : {
+          "count" : 2633,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 23.0,
+          "p99" : 113.0,
+          "max" : 387.0
+        },
+        "album_get" : {
+          "count" : 1561,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 10.0,
+          "max" : 48.0
+        },
+        "album_list" : {
+          "count" : 395,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 10.0,
+          "max" : 19.0
+        },
+        "album_create" : {
+          "count" : 392,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 6.0,
+          "p99" : 21.0,
+          "max" : 109.0
+        },
+        "small_upload" : {
+          "count" : 224,
+          "errors" : 0,
+          "p50" : 19.0,
+          "p95" : 43.0,
+          "p99" : 74.0,
+          "max" : 102.0
+        },
+        "large_upload" : {
+          "count" : 61,
+          "errors" : 0,
+          "p50" : 105.0,
+          "p95" : 184.0,
+          "p99" : 387.0,
+          "max" : 387.0
+        }
+      },
+      "post_fault" : {
+        "all" : {
+          "count" : 7873,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 26.0,
+          "p99" : 116.0,
+          "max" : 520.0
+        },
+        "album_get" : {
+          "count" : 4740,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 9.0,
+          "max" : 99.0
+        },
+        "album_list" : {
+          "count" : 1177,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 5.0,
+          "p99" : 8.0,
+          "max" : 36.0
+        },
+        "album_create" : {
+          "count" : 1164,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 7.0,
+          "p99" : 57.0,
+          "max" : 218.0
+        },
+        "small_upload" : {
+          "count" : 628,
+          "errors" : 0,
+          "p50" : 22.0,
+          "p95" : 40.0,
+          "p99" : 70.0,
+          "max" : 520.0
+        },
+        "large_upload" : {
+          "count" : 164,
+          "errors" : 0,
+          "p50" : 102.0,
+          "p95" : 195.0,
+          "p99" : 365.0,
+          "max" : 405.0
+        }
+      }
+    },
+    "F1-run2" : {
+      "pre_fault" : {
+        "all" : {
+          "count" : 8394,
+          "errors" : 3,
+          "p50" : 1.0,
+          "p95" : 25.0,
+          "p99" : 112.0,
+          "max" : 723.0
+        },
+        "album_get" : {
+          "count" : 5048,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 7.0,
+          "max" : 77.0
+        },
+        "album_list" : {
+          "count" : 1255,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 8.0,
+          "max" : 42.0
+        },
+        "album_create" : {
+          "count" : 1257,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 6.0,
+          "p99" : 11.0,
+          "max" : 503.0
+        },
+        "small_upload" : {
+          "count" : 669,
+          "errors" : 1,
+          "p50" : 22.0,
+          "p95" : 43.0,
+          "p99" : 93.0,
+          "max" : 583.0
+        },
+        "large_upload" : {
+          "count" : 165,
+          "errors" : 2,
+          "p50" : 104.0,
+          "p95" : 204.0,
+          "p99" : 624.0,
+          "max" : 723.0
+        }
+      },
+      "fault" : {
+        "all" : {
+          "count" : 2603,
+          "errors" : 3,
+          "p50" : 1.0,
+          "p95" : 23.0,
+          "p99" : 135.0,
+          "max" : 553.0
+        },
+        "album_get" : {
+          "count" : 1546,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 7.0,
+          "max" : 34.0
+        },
+        "album_list" : {
+          "count" : 390,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 13.0,
+          "max" : 18.0
+        },
+        "album_create" : {
+          "count" : 388,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 7.0,
+          "p99" : 149.0,
+          "max" : 335.0
+        },
+        "small_upload" : {
+          "count" : 218,
+          "errors" : 2,
+          "p50" : 20.0,
+          "p95" : 42.0,
+          "p99" : 322.0,
+          "max" : 553.0
+        },
+        "large_upload" : {
+          "count" : 61,
+          "errors" : 1,
+          "p50" : 102.0,
+          "p95" : 232.0,
+          "p99" : 521.0,
+          "max" : 521.0
+        }
+      },
+      "post_fault" : {
+        "all" : {
+          "count" : 7903,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 25.0,
+          "p99" : 114.0,
+          "max" : 535.0
+        },
+        "album_get" : {
+          "count" : 4755,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 7.0,
+          "max" : 120.0
+        },
+        "album_list" : {
+          "count" : 1182,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 5.0,
+          "p99" : 10.0,
+          "max" : 92.0
+        },
+        "album_create" : {
+          "count" : 1168,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 7.0,
+          "p99" : 25.0,
+          "max" : 249.0
+        },
+        "small_upload" : {
+          "count" : 634,
+          "errors" : 0,
+          "p50" : 22.0,
+          "p95" : 43.0,
+          "p99" : 65.0,
+          "max" : 535.0
+        },
+        "large_upload" : {
+          "count" : 164,
+          "errors" : 0,
+          "p50" : 99.0,
+          "p95" : 232.0,
+          "p99" : 410.0,
+          "max" : 472.0
+        }
+      }
+    },
+    "F2-run0" : {
+      "pre_fault" : {
+        "all" : {
+          "count" : 8394,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 25.0,
+          "p99" : 106.0,
+          "max" : 381.0
+        },
+        "album_get" : {
+          "count" : 5048,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 7.0,
+          "max" : 78.0
+        },
+        "album_list" : {
+          "count" : 1255,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 7.0,
+          "max" : 45.0
+        },
+        "album_create" : {
+          "count" : 1257,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 7.0,
+          "p99" : 53.0,
+          "max" : 166.0
+        },
+        "small_upload" : {
+          "count" : 669,
+          "errors" : 0,
+          "p50" : 22.0,
+          "p95" : 42.0,
+          "p99" : 71.0,
+          "max" : 225.0
+        },
+        "large_upload" : {
+          "count" : 165,
+          "errors" : 0,
+          "p50" : 94.0,
+          "p95" : 207.0,
+          "p99" : 288.0,
+          "max" : 381.0
+        }
+      },
+      "fault" : {
+        "all" : {
+          "count" : 2102,
+          "errors" : 1980,
+          "p50" : 2003.0,
+          "p95" : 2019.0,
+          "p99" : 2100.0,
+          "max" : 2263.0
+        },
+        "album_get" : {
+          "count" : 1253,
+          "errors" : 1177,
+          "p50" : 2003.0,
+          "p95" : 2010.0,
+          "p99" : 2092.0,
+          "max" : 2244.0
+        },
+        "album_list" : {
+          "count" : 307,
+          "errors" : 289,
+          "p50" : 2003.0,
+          "p95" : 2008.0,
+          "p99" : 2016.0,
+          "max" : 2158.0
+        },
+        "album_create" : {
+          "count" : 311,
+          "errors" : 299,
+          "p50" : 2003.0,
+          "p95" : 2011.0,
+          "p99" : 2086.0,
+          "max" : 2165.0
+        },
+        "small_upload" : {
+          "count" : 177,
+          "errors" : 162,
+          "p50" : 2010.0,
+          "p95" : 2021.0,
+          "p99" : 2137.0,
+          "max" : 2263.0
+        },
+        "large_upload" : {
+          "count" : 54,
+          "errors" : 53,
+          "p50" : 2059.0,
+          "p95" : 2118.0,
+          "p99" : 2247.0,
+          "max" : 2247.0
+        }
+      },
+      "post_fault" : {
+        "all" : {
+          "count" : 8404,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 25.0,
+          "p99" : 118.0,
+          "max" : 316.0
+        },
+        "album_get" : {
+          "count" : 5048,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 7.0,
+          "max" : 235.0
+        },
+        "album_list" : {
+          "count" : 1265,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 8.0,
+          "max" : 239.0
+        },
+        "album_create" : {
+          "count" : 1245,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 7.0,
+          "p99" : 30.0,
+          "max" : 295.0
+        },
+        "small_upload" : {
+          "count" : 675,
+          "errors" : 0,
+          "p50" : 22.0,
+          "p95" : 43.0,
+          "p99" : 77.0,
+          "max" : 173.0
+        },
+        "large_upload" : {
+          "count" : 171,
+          "errors" : 0,
+          "p50" : 100.0,
+          "p95" : 176.0,
+          "p99" : 293.0,
+          "max" : 316.0
+        }
+      }
+    },
+    "F3-run0" : {
+      "pre_fault" : {
+        "all" : {
+          "count" : 8392,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 25.0,
+          "p99" : 98.0,
+          "max" : 300.0
+        },
+        "album_get" : {
+          "count" : 5048,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 6.0,
+          "max" : 42.0
+        },
+        "album_list" : {
+          "count" : 1254,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 8.0,
+          "max" : 29.0
+        },
+        "album_create" : {
+          "count" : 1257,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 6.0,
+          "p99" : 14.0,
+          "max" : 70.0
+        },
+        "small_upload" : {
+          "count" : 668,
+          "errors" : 0,
+          "p50" : 22.0,
+          "p95" : 41.0,
+          "p99" : 51.0,
+          "max" : 131.0
+        },
+        "large_upload" : {
+          "count" : 165,
+          "errors" : 0,
+          "p50" : 98.0,
+          "p95" : 196.0,
+          "p99" : 291.0,
+          "max" : 300.0
+        }
+      },
+      "fault" : {
+        "all" : {
+          "count" : 4202,
+          "errors" : 0,
+          "p50" : 202.0,
+          "p95" : 651.0,
+          "p99" : 768.0,
+          "max" : 1220.0
+        },
+        "album_get" : {
+          "count" : 2510,
+          "errors" : 0,
+          "p50" : 202.0,
+          "p95" : 247.0,
+          "p99" : 283.0,
+          "max" : 447.0
+        },
+        "album_list" : {
+          "count" : 593,
+          "errors" : 0,
+          "p50" : 202.0,
+          "p95" : 258.0,
+          "p99" : 309.0,
+          "max" : 410.0
+        },
+        "album_create" : {
+          "count" : 636,
+          "errors" : 0,
+          "p50" : 203.0,
+          "p95" : 253.0,
+          "p99" : 278.0,
+          "max" : 403.0
+        },
+        "small_upload" : {
+          "count" : 364,
+          "errors" : 0,
+          "p50" : 636.0,
+          "p95" : 765.0,
+          "p99" : 820.0,
+          "max" : 1203.0
+        },
+        "large_upload" : {
+          "count" : 99,
+          "errors" : 0,
+          "p50" : 723.0,
+          "p95" : 852.0,
+          "p99" : 1220.0,
+          "max" : 1220.0
+        }
+      },
+      "post_fault" : {
+        "all" : {
+          "count" : 8406,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 25.0,
+          "p99" : 111.0,
+          "max" : 298.0
+        },
+        "album_get" : {
+          "count" : 5048,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 7.0,
+          "max" : 65.0
+        },
+        "album_list" : {
+          "count" : 1281,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 9.0,
+          "max" : 47.0
+        },
+        "album_create" : {
+          "count" : 1241,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 7.0,
+          "p99" : 12.0,
+          "max" : 111.0
+        },
+        "small_upload" : {
+          "count" : 658,
+          "errors" : 0,
+          "p50" : 22.0,
+          "p95" : 44.0,
+          "p99" : 98.0,
+          "max" : 152.0
+        },
+        "large_upload" : {
+          "count" : 178,
+          "errors" : 0,
+          "p50" : 98.0,
+          "p95" : 219.0,
+          "p99" : 250.0,
+          "max" : 298.0
+        }
+      }
+    },
+    "F4-run0" : {
+      "pre_fault" : {
+        "all" : {
+          "count" : 8391,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 24.0,
+          "p99" : 92.0,
+          "max" : 2090.0
+        },
+        "album_get" : {
+          "count" : 5048,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 9.0,
+          "max" : 90.0
+        },
+        "album_list" : {
+          "count" : 1254,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 8.0,
+          "max" : 119.0
+        },
+        "album_create" : {
+          "count" : 1256,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 6.0,
+          "p99" : 18.0,
+          "max" : 79.0
+        },
+        "small_upload" : {
+          "count" : 668,
+          "errors" : 0,
+          "p50" : 21.0,
+          "p95" : 41.0,
+          "p99" : 51.0,
+          "max" : 68.0
+        },
+        "large_upload" : {
+          "count" : 165,
+          "errors" : 0,
+          "p50" : 92.0,
+          "p95" : 214.0,
+          "p99" : 625.0,
+          "max" : 2090.0
+        }
+      },
+      "fault" : {
+        "all" : {
+          "count" : 4202,
+          "errors" : 237,
+          "p50" : 1.0,
+          "p95" : 1515.0,
+          "p99" : 2076.0,
+          "max" : 2187.0
+        },
+        "album_get" : {
+          "count" : 2509,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 10.0,
+          "max" : 153.0
+        },
+        "album_list" : {
+          "count" : 593,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 8.0,
+          "max" : 77.0
+        },
+        "album_create" : {
+          "count" : 637,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 6.0,
+          "p99" : 17.0,
+          "max" : 126.0
+        },
+        "small_upload" : {
+          "count" : 364,
+          "errors" : 192,
+          "p50" : 112.0,
+          "p95" : 1539.0,
+          "p99" : 1637.0,
+          "max" : 1696.0
+        },
+        "large_upload" : {
+          "count" : 99,
+          "errors" : 45,
+          "p50" : 2041.0,
+          "p95" : 2174.0,
+          "p99" : 2187.0,
+          "max" : 2187.0
+        }
+      },
+      "post_fault" : {
+        "all" : {
+          "count" : 8407,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 25.0,
+          "p99" : 111.0,
+          "max" : 300.0
+        },
+        "album_get" : {
+          "count" : 5049,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 6.0,
+          "max" : 80.0
+        },
+        "album_list" : {
+          "count" : 1281,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 7.0,
+          "max" : 41.0
+        },
+        "album_create" : {
+          "count" : 1241,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 6.0,
+          "p99" : 10.0,
+          "max" : 154.0
+        },
+        "small_upload" : {
+          "count" : 658,
+          "errors" : 0,
+          "p50" : 22.0,
+          "p95" : 42.0,
+          "p99" : 67.0,
+          "max" : 140.0
+        },
+        "large_upload" : {
+          "count" : 178,
+          "errors" : 0,
+          "p50" : 102.0,
+          "p95" : 207.0,
+          "p99" : 267.0,
+          "max" : 300.0
+        }
+      }
+    },
+    "F7-run0" : {
+      "pre_fault" : {
+        "all" : {
+          "count" : 8393,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 24.0,
+          "p99" : 103.0,
+          "max" : 328.0
+        },
+        "album_get" : {
+          "count" : 5048,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 6.0,
+          "max" : 30.0
+        },
+        "album_list" : {
+          "count" : 1255,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 7.0,
+          "max" : 24.0
+        },
+        "album_create" : {
+          "count" : 1257,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 6.0,
+          "p99" : 14.0,
+          "max" : 208.0
+        },
+        "small_upload" : {
+          "count" : 668,
+          "errors" : 0,
+          "p50" : 21.0,
+          "p95" : 41.0,
+          "p99" : 95.0,
+          "max" : 263.0
+        },
+        "large_upload" : {
+          "count" : 165,
+          "errors" : 0,
+          "p50" : 95.0,
+          "p95" : 192.0,
+          "p99" : 273.0,
+          "max" : 328.0
+        }
+      },
+      "fault" : {
+        "all" : {
+          "count" : 10471,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 35.0,
+          "p99" : 153.0,
+          "max" : 421.0
+        },
+        "album_get" : {
+          "count" : 6279,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 38.0,
+          "max" : 232.0
+        },
+        "album_list" : {
+          "count" : 1568,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 38.0,
+          "max" : 120.0
+        },
+        "album_create" : {
+          "count" : 1550,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 34.0,
+          "p99" : 81.0,
+          "max" : 206.0
+        },
+        "small_upload" : {
+          "count" : 849,
+          "errors" : 0,
+          "p50" : 20.0,
+          "p95" : 81.0,
+          "p99" : 231.0,
+          "max" : 402.0
+        },
+        "large_upload" : {
+          "count" : 225,
+          "errors" : 0,
+          "p50" : 126.0,
+          "p95" : 308.0,
+          "p99" : 394.0,
+          "max" : 421.0
+        }
+      },
+      "post_fault" : {
+        "all" : {
+          "count" : 8436,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 25.0,
+          "p99" : 102.0,
+          "max" : 276.0
+        },
+        "album_get" : {
+          "count" : 5110,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 6.0,
+          "max" : 72.0
+        },
+        "album_list" : {
+          "count" : 1215,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 7.0,
+          "max" : 38.0
+        },
+        "album_create" : {
+          "count" : 1269,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 6.0,
+          "p99" : 37.0,
+          "max" : 102.0
+        },
+        "small_upload" : {
+          "count" : 672,
+          "errors" : 0,
+          "p50" : 21.0,
+          "p95" : 40.0,
+          "p99" : 52.0,
+          "max" : 104.0
+        },
+        "large_upload" : {
+          "count" : 170,
+          "errors" : 0,
+          "p50" : 98.0,
+          "p95" : 218.0,
+          "p99" : 274.0,
+          "max" : 276.0
+        }
+      }
+    },
+    "F8-run0" : {
+      "pre_fault" : {
+        "all" : {
+          "count" : 8393,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 24.0,
+          "p99" : 97.0,
+          "max" : 281.0
+        },
+        "album_get" : {
+          "count" : 5048,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 8.0,
+          "max" : 43.0
+        },
+        "album_list" : {
+          "count" : 1255,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 7.0,
+          "max" : 32.0
+        },
+        "album_create" : {
+          "count" : 1257,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 6.0,
+          "p99" : 12.0,
+          "max" : 69.0
+        },
+        "small_upload" : {
+          "count" : 668,
+          "errors" : 0,
+          "p50" : 21.0,
+          "p95" : 42.0,
+          "p99" : 56.0,
+          "max" : 125.0
+        },
+        "large_upload" : {
+          "count" : 165,
+          "errors" : 0,
+          "p50" : 97.0,
+          "p95" : 189.0,
+          "p99" : 244.0,
+          "max" : 281.0
+        }
+      },
+      "fault" : {
+        "all" : {
+          "count" : 4201,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 24.0,
+          "p99" : 114.0,
+          "max" : 526.0
+        },
+        "album_get" : {
+          "count" : 2510,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 3.0,
+          "p99" : 6.0,
+          "max" : 38.0
+        },
+        "album_list" : {
+          "count" : 592,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 7.0,
+          "max" : 18.0
+        },
+        "album_create" : {
+          "count" : 636,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 6.0,
+          "p99" : 31.0,
+          "max" : 97.0
+        },
+        "small_upload" : {
+          "count" : 364,
+          "errors" : 0,
+          "p50" : 20.0,
+          "p95" : 41.0,
+          "p99" : 83.0,
+          "max" : 510.0
+        },
+        "large_upload" : {
+          "count" : 99,
+          "errors" : 0,
+          "p50" : 102.0,
+          "p95" : 229.0,
+          "p99" : 526.0,
+          "max" : 526.0
+        }
+      },
+      "post_fault" : {
+        "all" : {
+          "count" : 8406,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 23.0,
+          "p99" : 109.0,
+          "max" : 335.0
+        },
+        "album_get" : {
+          "count" : 5048,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 6.0,
+          "max" : 112.0
+        },
+        "album_list" : {
+          "count" : 1281,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 7.0,
+          "max" : 13.0
+        },
+        "album_create" : {
+          "count" : 1241,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 6.0,
+          "p99" : 12.0,
+          "max" : 100.0
+        },
+        "small_upload" : {
+          "count" : 658,
+          "errors" : 0,
+          "p50" : 21.0,
+          "p95" : 41.0,
+          "p99" : 63.0,
+          "max" : 162.0
+        },
+        "large_upload" : {
+          "count" : 178,
+          "errors" : 0,
+          "p50" : 101.0,
+          "p95" : 218.0,
+          "p99" : 282.0,
+          "max" : 335.0
+        }
+      }
+    },
+    "F9-run0" : {
+      "pre_fault" : {
+        "all" : {
+          "count" : 8392,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 25.0,
+          "p99" : 110.0,
+          "max" : 379.0
+        },
+        "album_get" : {
+          "count" : 5048,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 6.0,
+          "max" : 141.0
+        },
+        "album_list" : {
+          "count" : 1254,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 9.0,
+          "max" : 170.0
+        },
+        "album_create" : {
+          "count" : 1257,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 7.0,
+          "p99" : 25.0,
+          "max" : 94.0
+        },
+        "small_upload" : {
+          "count" : 668,
+          "errors" : 0,
+          "p50" : 22.0,
+          "p95" : 44.0,
+          "p99" : 83.0,
+          "max" : 218.0
+        },
+        "large_upload" : {
+          "count" : 165,
+          "errors" : 0,
+          "p50" : 88.0,
+          "p95" : 211.0,
+          "p99" : 369.0,
+          "max" : 379.0
+        }
+      },
+      "fault" : {
+        "all" : {
+          "count" : 8403,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 25.0,
+          "p99" : 117.0,
+          "max" : 457.0
+        },
+        "album_get" : {
+          "count" : 5029,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 7.0,
+          "max" : 41.0
+        },
+        "album_list" : {
+          "count" : 1250,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 5.0,
+          "p99" : 8.0,
+          "max" : 67.0
+        },
+        "album_create" : {
+          "count" : 1243,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 6.0,
+          "p99" : 21.0,
+          "max" : 81.0
+        },
+        "small_upload" : {
+          "count" : 694,
+          "errors" : 0,
+          "p50" : 20.0,
+          "p95" : 42.0,
+          "p99" : 98.0,
+          "max" : 246.0
+        },
+        "large_upload" : {
+          "count" : 187,
+          "errors" : 0,
+          "p50" : 107.0,
+          "p95" : 223.0,
+          "p99" : 304.0,
+          "max" : 457.0
+        }
+      },
+      "post_fault" : {
+        "all" : {
+          "count" : 8405,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 25.0,
+          "p99" : 108.0,
+          "max" : 363.0
+        },
+        "album_get" : {
+          "count" : 5083,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 4.0,
+          "p99" : 8.0,
+          "max" : 93.0
+        },
+        "album_list" : {
+          "count" : 1241,
+          "errors" : 0,
+          "p50" : 1.0,
+          "p95" : 6.0,
+          "p99" : 15.0,
+          "max" : 117.0
+        },
+        "album_create" : {
+          "count" : 1234,
+          "errors" : 0,
+          "p50" : 2.0,
+          "p95" : 7.0,
+          "p99" : 20.0,
+          "max" : 93.0
+        },
+        "small_upload" : {
+          "count" : 678,
+          "errors" : 0,
+          "p50" : 22.0,
+          "p95" : 46.0,
+          "p99" : 82.0,
+          "max" : 185.0
+        },
+        "large_upload" : {
+          "count" : 169,
+          "errors" : 0,
+          "p50" : 105.0,
+          "p95" : 219.0,
+          "p99" : 277.0,
+          "max" : 363.0
+        }
+      }
+    }
+  },
+  "isolation" : {
+    "T1-run0" : {
+      "quiesce" : {
+        "quiesced" : true,
+        "millis" : 644,
+        "polls" : 1,
+        "last" : {
+          "busyThreads" : {
+            "api-1" : 1,
+            "api-2" : 1
+          },
+          "hikariActive" : {
+            "api-1" : 0,
+            "api-2" : 0
+          },
+          "inFlightRows" : 0,
+          "error" : null
+        },
+        "finding" : null
+      },
+      "notes" : [ ]
+    },
+    "T1-run1" : {
+      "quiesce" : {
+        "quiesced" : true,
+        "millis" : 480,
+        "polls" : 1,
+        "last" : {
+          "busyThreads" : {
+            "api-1" : 1,
+            "api-2" : 1
+          },
+          "hikariActive" : {
+            "api-1" : 0,
+            "api-2" : 0
+          },
+          "inFlightRows" : 0,
+          "error" : null
+        },
+        "finding" : null
+      },
+      "notes" : [ ]
+    },
+    "T1-run2" : {
+      "quiesce" : {
+        "quiesced" : true,
+        "millis" : 469,
+        "polls" : 1,
+        "last" : {
+          "busyThreads" : {
+            "api-1" : 1,
+            "api-2" : 1
+          },
+          "hikariActive" : {
+            "api-1" : 0,
+            "api-2" : 0
+          },
+          "inFlightRows" : 0,
+          "error" : null
+        },
+        "finding" : null
+      },
+      "notes" : [ ]
+    },
+    "L1-run0" : {
+      "quiesce" : {
+        "quiesced" : true,
+        "millis" : 486,
+        "polls" : 1,
+        "last" : {
+          "busyThreads" : {
+            "api-1" : 1,
+            "api-2" : 1
+          },
+          "hikariActive" : {
+            "api-1" : 0,
+            "api-2" : 0
+          },
+          "inFlightRows" : 0,
+          "error" : null
+        },
+        "finding" : null
+      },
+      "notes" : [ ]
+    },
+    "F1-run0" : {
+      "quiesce" : {
+        "quiesced" : true,
+        "millis" : 450,
+        "polls" : 1,
+        "last" : {
+          "busyThreads" : {
+            "api-1" : 1,
+            "api-2" : 1
+          },
+          "hikariActive" : {
+            "api-1" : 0,
+            "api-2" : 0
+          },
+          "inFlightRows" : 0,
+          "error" : null
+        },
+        "finding" : null
+      },
+      "notes" : [ ]
+    },
+    "F1-run1" : {
+      "quiesce" : {
+        "quiesced" : true,
+        "millis" : 458,
+        "polls" : 1,
+        "last" : {
+          "busyThreads" : {
+            "api-1" : 1,
+            "api-2" : 1
+          },
+          "hikariActive" : {
+            "api-1" : 0,
+            "api-2" : 0
+          },
+          "inFlightRows" : 0,
+          "error" : null
+        },
+        "finding" : null
+      },
+      "notes" : [ ]
+    },
+    "F1-run2" : {
+      "quiesce" : {
+        "quiesced" : true,
+        "millis" : 459,
+        "polls" : 1,
+        "last" : {
+          "busyThreads" : {
+            "api-1" : 1,
+            "api-2" : 1
+          },
+          "hikariActive" : {
+            "api-1" : 0,
+            "api-2" : 0
+          },
+          "inFlightRows" : 0,
+          "error" : null
+        },
+        "finding" : null
+      },
+      "notes" : [ ]
+    },
+    "F2-run0" : {
+      "quiesce" : {
+        "quiesced" : true,
+        "millis" : 437,
+        "polls" : 1,
+        "last" : {
+          "busyThreads" : {
+            "api-1" : 1,
+            "api-2" : 1
+          },
+          "hikariActive" : {
+            "api-1" : 0,
+            "api-2" : 0
+          },
+          "inFlightRows" : 0,
+          "error" : null
+        },
+        "finding" : null
+      },
+      "notes" : [ ]
+    },
+    "F3-run0" : {
+      "quiesce" : {
+        "quiesced" : true,
+        "millis" : 428,
+        "polls" : 1,
+        "last" : {
+          "busyThreads" : {
+            "api-1" : 1,
+            "api-2" : 1
+          },
+          "hikariActive" : {
+            "api-1" : 0,
+            "api-2" : 0
+          },
+          "inFlightRows" : 0,
+          "error" : null
+        },
+        "finding" : null
+      },
+      "notes" : [ ]
+    },
+    "F4-run0" : {
+      "quiesce" : {
+        "quiesced" : true,
+        "millis" : 476,
+        "polls" : 1,
+        "last" : {
+          "busyThreads" : {
+            "api-1" : 1,
+            "api-2" : 1
+          },
+          "hikariActive" : {
+            "api-1" : 0,
+            "api-2" : 0
+          },
+          "inFlightRows" : 0,
+          "error" : null
+        },
+        "finding" : null
+      },
+      "notes" : [ ]
+    },
+    "F7-run0" : {
+      "quiesce" : {
+        "quiesced" : true,
+        "millis" : 515,
+        "polls" : 1,
+        "last" : {
+          "busyThreads" : {
+            "api-1" : 1,
+            "api-2" : 1
+          },
+          "hikariActive" : {
+            "api-1" : 0,
+            "api-2" : 0
+          },
+          "inFlightRows" : 0,
+          "error" : null
+        },
+        "finding" : null
+      },
+      "notes" : [ ]
+    },
+    "F8-run0" : {
+      "quiesce" : {
+        "quiesced" : true,
+        "millis" : 587,
+        "polls" : 1,
+        "last" : {
+          "busyThreads" : {
+            "api-1" : 1,
+            "api-2" : 1
+          },
+          "hikariActive" : {
+            "api-1" : 0,
+            "api-2" : 0
+          },
+          "inFlightRows" : 0,
+          "error" : null
+        },
+        "finding" : null
+      },
+      "notes" : [ ]
+    },
+    "F9-run0" : {
+      "quiesce" : {
+        "quiesced" : true,
+        "millis" : 421,
+        "polls" : 1,
+        "last" : {
+          "busyThreads" : {
+            "api-1" : 1,
+            "api-2" : 1
+          },
+          "hikariActive" : {
+            "api-1" : 0,
+            "api-2" : 0
+          },
+          "inFlightRows" : 0,
+          "error" : null
+        },
+        "finding" : null
+      },
+      "notes" : [ ]
+    }
+  }
+}
