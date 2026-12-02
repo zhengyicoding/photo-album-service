@@ -32,7 +32,7 @@ The api runs Flyway on startup. There's no `ddl-auto`, and JPA isn't used.
 ### `album`
 | Column | Type | Null | Default | Meaning |
 |---|---|---|---|---|
-| `id` | `BIGINT` | no | `nextval('album_id_seq')` | Primary key. Today always taken from the default ([ID allocation](#id-allocation)). |
+| `id` | `BIGINT` | no | `nextval('album_id_seq')` | Primary key. Taken from the default under `ids.mode=identity`, and supplied from a hi-lo block under `hilo` ([ID allocation](#id-allocation)). |
 | `title` | `VARCHAR(200)` | no | | As sent by the client, not trimmed. The API rejects blank values. |
 | `artist` | `VARCHAR(200)` | no | | As sent, not trimmed. |
 | `year` | `INTEGER` | no | | The API enforces 1800–2100; the DB has no CHECK. |
@@ -44,7 +44,7 @@ There's no `updated_at` on `album`, so PUTs aren't timestamped.
 ### `photo`
 | Column | Type | Null | Default | Meaning |
 |---|---|---|---|---|
-| `id` | `BIGINT` | no | `nextval('photo_id_seq')` | Primary key. Always supplied explicitly by `PhotoService`, from `reserveIdForAlbum`. The default is never used today. |
+| `id` | `BIGINT` | no | `nextval('photo_id_seq')` | Primary key. Always supplied explicitly by `PhotoService`: from `reserveIdForAlbum` (`identity`) or a hi-lo block (`hilo`). The default is never used. |
 | `album_id` | `BIGINT` | no | | References `album(id)` (`photo_album_id_fkey`), with **no `ON DELETE CASCADE`**. |
 | `s3_key` | `VARCHAR(512)` | no | | **Always the final key**, `photos/<albumId>/<photoId>`, from the moment the row is inserted. The object only exists there once the row is COMPLETED. The staging key `staging/<photoId>` is derived from `id` and isn't stored. |
 | `size_bytes` | `BIGINT` | no | | Size of the uploaded file. CHECK `>= 0`; the API also rejects 0-byte files. |
@@ -137,19 +137,32 @@ These are the invariants the chaos auditor checks (`chaos-bench/rubric.yaml`, `d
 
 ## ID allocation
 
-### Today (`identity` behavior; the `ids.mode` flag doesn't exist yet)
-- **Albums:** the INSERT omits `id`, so each album takes `nextval('album_id_seq')`, one DB call inside the INSERT. Because the sequence increments by 1000, ids go 1, 1001, 2001, … Each insert consumes a whole block.
-- **Photos:** `PhotoRepository.reserveIdForAlbum` runs `SELECT nextval('photo_id_seq') FROM album WHERE id = ?`. One round trip both checks that the album exists and reserves the id, and it returns nothing (consuming no id) for an unknown album. The id is needed before the S3 upload because it's part of both object keys. A reserved id is consumed even if the upload later fails, so gaps are normal.
-- IDs are unique across replicas because every one comes from the shared sequence. They're **not contiguous**, and with M4 they won't be ordered by creation time either.
+`album.ids.mode` (`IDS_MODE`) selects one of two modes, `identity` (the default and the baseline) or `hilo` (M4). Both draw from the **same** sequences, and hi-lo blocks never overlap the values identity mode takes, so the flag can be flipped on a live database without collisions. That's why the sequences have `INCREMENT BY 1000`. No migration was needed for M4.
 
-### What M4 changes (planned, SPEC §4.3)
-- A `HiLoIdAllocator` per api replica: one `nextval()` reserves the block `[v, v+999]`, which is handed out from an `AtomicLong`, prefetching the next block when 10% remain.
-- `ids.mode=identity|hilo` switches between today's behavior and hi-lo. Both draw from the **same** sequences, and hi-lo blocks never overlap the single values identity mode takes. So the flag can be flipped on a live database without collisions. This is why the sequences already have `INCREMENT BY 1000`.
-- With hi-lo:
-  - Album INSERTs supply an explicit `id`.
-  - Photo id reservation no longer needs the DB, but the album-existence check that `reserveIdForAlbum` folds into the same query then needs its own query or a different strategy. M4 must keep unknown albums rejected before any S3 traffic.
-- `insert.batching=on|off` adds micro-batched INSERTs (50 rows or 5 ms) with pgjdbc `reWriteBatchedInserts=true`.
-- Visible effect: ids from different replicas interleave, so `ORDER BY id`, which the album list uses, no longer matches creation order.
+### `ids.mode=identity` (default)
+- **Albums:** the INSERT omits `id`, so each album takes `nextval('album_id_seq')` inside the INSERT (no extra round trip). Because the sequence increments by 1000, ids go 1, 1001, 2001, … Each insert consumes a whole block.
+- **Photos:** `PhotoRepository.reserveIdForAlbum` runs `SELECT nextval('photo_id_seq') FROM album WHERE id = ?`. One round trip both checks that the album exists and reserves the id. For an unknown album it returns nothing (consuming no id), so an unknown album is rejected before any S3 traffic. The id is needed before the S3 upload because it's part of both object keys.
+- **Round trips per sync upload: 3** (reserve and check, INSERT, conditional UPDATE to COMPLETED).
+
+### `ids.mode=hilo`
+- `HiLoIdAllocator` (common), one per sequence per api replica:
+  - One `nextval()` reserves the block `[v, v + increment)`. The increment is read from `pg_sequences` (1000).
+  - Ids are handed out from an `AtomicLong`.
+  - A lock guards the switch to the next block, which is prefetched asynchronously when 10% of the current block remains.
+  - The first block is fetched on first use, not at startup.
+- **Albums:** the INSERT supplies an explicit `id`. That's still **1 round trip**, the same as identity, plus one `nextval` per 1000 albums.
+- **Photos: the album check is folded into the INSERT.** There is no separate check. `photo_album_id_fkey` is the check: a violation maps to `AlbumNotFoundException` (404), as for the delete race.
+  - **Round trips per sync upload: 2** (INSERT, conditional UPDATE), plus one `nextval` per 1000 photos.
+  - **Cost:** an upload to an unknown album now gets its 404 only after the whole file has been streamed to `staging/<photoId>`. `PhotoService` then deletes that staging object best effort, and the lifecycle rule catches any it misses. That's 1 DB round trip and 2 S3 calls for a bad request (see ARCHITECTURE.md).
+  - A separate existence check before S3 would keep 3 round trips, so hi-lo would save nothing per upload.
+- Visible effects:
+  - Ids are consecutive within a block, but ids from different replicas interleave, so `ORDER BY id`, which the album list uses, no longer matches creation order.
+  - A block that is prefetched and then abandoned (a failed prefetch, a restart) leaves a gap.
+
+### In both modes
+- IDs are unique across replicas because every block or value comes from the shared sequence.
+- They're **not contiguous**, and a reserved id is consumed even if the upload later fails.
+- `insert.batching` (micro-batched INSERTs) isn't implemented yet; see docs/PLAN.md.
 
 ---
 
@@ -198,8 +211,8 @@ The query plans for the sweeper queries and the delete check were verified with 
 | Photo statuses | `PENDING`, `COMPLETED`, `FAILED` | Adds `EXPIRING`, the sweeper's claimed-and-cleaning state, so a row never returns to PENDING after its object is deleted. |
 | `photo.s3_key` | Not defined beyond the column name | Always the **final** key, even while PENDING. The staging key is derived (`staging/<id>`), not stored. |
 | `photo.updated_at` | Listed | Updated by every status transition; it's the sweeper's staleness clock. |
-| Sequences `INCREMENT BY 1000` | For the hi-lo block size | Same, and already in use by today's identity behavior, so album ids step by 1000. The `ids.mode` flag doesn't exist yet (M4). |
-| `ids.mode`, `insert.batching` | Specified (§4.3) | Not implemented yet (M4). |
+| Sequences `INCREMENT BY 1000` | For the hi-lo block size | Same. Under the default `ids.mode=identity`, album ids step by 1000. |
+| `ids.mode`, `insert.batching` | Specified (§4.3) | `ids.mode` is implemented (M4). `insert.batching` isn't yet. |
 | Album delete | Not specified | No `ON DELETE CASCADE`. FAILED photo rows are deleted with the album; other statuses block with 409. |
 | Constraints | Only PK, FK and the `album_id` index are implied | Also `photo_status_check`, `photo_size_bytes_check`, and the partial `photo_inflight_idx` for the sweeper. |
 | Column types and lengths | Not specified | `VARCHAR(200)` title/artist, `VARCHAR(2000)` description, `VARCHAR(512)` `s3_key`, `VARCHAR(100)` `content_type`, `VARCHAR(16)` status, `TIMESTAMPTZ` timestamps. |
