@@ -59,6 +59,101 @@ Every load-test and chaos result in this repo goes here, each with its report pa
 - **Throughput:** sustained 120 req/s in both, with every request getting a 201 (21,600 of 21,600 in each run). The rate was picked from a 20 s identity trial (not reported) as one both modes should hold. A constant rate can't show a throughput difference, so none is claimed.
 - **p99 isn't attributed to hi-lo.** Hilo's photo-upload p99 was higher (39 vs. 18 ms), even though it removes a round trip. With deviations 1 and 2 above, these two runs can't separate hi-lo from the different starting data and background load. p50 and p95 were equal.
 
+## M4 InsertHeavy: `insert.batching` off vs. on, both `ids.mode=hilo` (local), 2026-12-22
+
+| | 120 req/s, off | 120 req/s, on | 240 req/s, off | 240 req/s, on |
+|---|---|---|---|---|
+| Report | [`20261222T175612Z`](../load-tests/reports/20261222T175612Z/summary.md) | [`20261222T180026Z`](../load-tests/reports/20261222T180026Z/summary.md) | [`20261222T180501Z`](../load-tests/reports/20261222T180501Z/summary.md) | [`20261222T180913Z`](../load-tests/reports/20261222T180913Z/summary.md) |
+| `IDS_MODE` / `INSERT_BATCHING` on both replicas | hilo / off | hilo / on | hilo / off | hilo / on |
+
+- **Commit:** `76f0517f73f90a78a29998cec9556bdc223aa5e7`, clean tree, for all four runs. The report id is the run's start time (UTC). Each measured window is 180 s and starts after a 30 s warm-up.
+- **Command:** `load-tests/insert-heavy.sh <rate> 180`, the same script, simulation and seed as the identity vs. hilo pair above. The script now also records client executions from `album.db.statements` (a JDBC batch counts once) and batch sizes from `album.insert.batch.size`, both summed over the two replicas.
+- **Batching settings:** the defaults (50 rows / 5 ms, 2 batches in flight per table, queue of 1000).
+- **Environment:** the same laptop and plain compose stack as the pair above (2 api replicas at 768 MB and 1 CPU each, nginx, Postgres 16.16, LocalStack 4.14, Gatling 3.16.1 on the same host).
+- **Preparation, and how it differs from the pair above:**
+  - Per run: `down -v --remove-orphans`, `docker volume rm album-store_postgres-data`, `up --build --wait`, then the run immediately, with **no 300 s idle wait**.
+  - Each pair (off, then on) ran under `caffeinate -i -s`.
+  - The machine was **on battery** (90% and discharging after the runs). `pmset -g therm` recorded no thermal or performance warning.
+  - No `top` snapshot was taken.
+  - In every run the largest gap between consecutive request starts was under 70 ms, so the load generator never stalled.
+- **Discarded run:** the first attempt at the 120 req/s off run (`20261222T173931Z`) **is not used.**
+  - The machine was on battery without `caffeinate`, and it slept: the power log shows sleep at 09:48:27 and wake at 09:50:33 PST.
+  - The load generator itself sent no requests for 73 s and then 154 s, so the 180 s window took 494 s, with 2,708 nginx 502s.
+  - Its "on" partner (`20261222T175122Z`) was clean but is superseded by the rerun above.
+  - Neither report is force-added.
+
+**Rows per batch and round trips per insert** (measured window):
+
+| | 120 off | 120 on | 240 off | 240 on |
+|---|---|---|---|---|
+| Rows per batch, album / photo (`album.insert.batch.size`) | n/a | **1.005 / 1.010** | n/a | **1.061 / 1.108** |
+| Client INSERT executions ÷ rows inserted (`album.db.statements`) | 21,700 / 21,700 = **1.000** | 21,538 / 21,700 = **0.993** | 43,300 / 43,300 = **1.000** | 39,937 / 43,298 = **0.922** |
+| Server round trips per album create (pg_stat_statements, as in the pair above) | 1.0010 | 0.9967 | 1.0010 | 0.9500 |
+| Server round trips per photo upload (pg_stat_statements) | 2.0009 | 1.9922 | 2.0010 | 1.9140 |
+
+- **Batches stay at about 1 row at these rates.** Each replica gets about 30 (at 120 req/s) or 60 (at 240) INSERTs per second per table, so a 5 ms window holds about 0.15 or 0.3 rows on average. The measured sizes fit that.
+- At 240 req/s batching removed 7.8% of client INSERT executions (3,361 of 43,298). That works out to 0.08 round trips per upload or album create.
+- **The two counters differ by design.** pg_stat_statements counts server statements. pgjdbc rewrites a batch into multi-row INSERTs of power-of-two sizes, so one client execution of 3 rows becomes a 2-row and a 1-row statement. The client counter is the one that counts network round trips.
+- The hi-lo `nextval` calls (20 to 46 per run) and the sweeper's scans are counted as in the pair above.
+
+**HTTP**, latency over 201 responses only (ms, nearest rank):
+
+| Request | Run | n | non-201 | p50 | p95 | p99 | max |
+|---|---|---|---|---|---|---|---|
+| album_create | 120 off | 10,811 | 0 | 2 | 5 | 9 | 159 |
+| album_create | 120 on | 10,811 | 0 | 7 | 10 | 22 | 164 |
+| photo_upload | 120 off | 10,789 | 0 | 10 | 18 | 45 | 290 |
+| photo_upload | 120 on | 10,789 | 0 | 15 | 22 | 78 | 303 |
+| album_create | 240 off | 21,549 | 0 | 2 | 6 | 60 | 281 |
+| album_create | 240 on | 21,549 | 2 (nginx 502) | 7 | 15 | 133 | 465 |
+| photo_upload | 240 off | 21,651 | 0 | 8 | 74 | 404 | 1050 |
+| photo_upload | 240 on | 21,651 | 0 | 14 | 119 | 441 | 785 |
+
+- **Batching added about 5 ms at p50 in every case.** That is the `max-delay` a lone row waits before it flushes. At these rates it is almost always a lone row.
+- p99 was higher with batching in both pairs. These are single runs without an idle wait, so the p99 differences aren't attributed. The p50 shift is the design.
+- **Throughput:** both modes sustained the offered rate (120.0 and 240.0 req/s of 201s). As above, a constant offered rate can't show a throughput difference, so none is claimed.
+- **240 off deviation:** that run's warm-up (cold stack, not measured) got 420 `503`s, while the warm-up of 240 on got none. The `PendingUploadSweeper` then expired the warm-up's abandoned uploads during the measured window: 380 claim and fail UPDATEs, 264 rows, not attributed to any operation.
+
+**Conclusion:**
+- On this stack, `insert.batching=on` doesn't pay. It saves at most 8% of INSERT round trips at 240 req/s and costs about 5 ms on every INSERT.
+- Micro-batching needs many INSERTs per replica inside one window. With the defaults that means hundreds of INSERTs per second per replica and table, and more for batches near 50 rows.
+- The flag stays **off** by default.
+- The SPEC M4 claim "fewer DB round trips per insert" is met by hi-lo: photo upload 3 → 2 round trips (pair above), and the album create's id costs about 0.001 of a round trip. Batching's contribution on this hardware is the 0–8% above.
+- Whether batching helps at AWS-scale per-task rates is for M10 to measure.
+
+## M4 chaos: T1, L1, F3 with `ids.mode=hilo` and `insert.batching=on` (local), 2026-12-22
+
+- **Report:** [`chaos-bench/reports/20261222T181944Z/report.md`](../chaos-bench/reports/20261222T181944Z/report.md), **SCORED**, rubric v1.1. Run 2026-12-22 18:19:44Z to 19:02:06Z.
+- **Commit:** `3eb6c3e8817306cf89bfaf454bcbe625a2965267`, clean tree. Its runtime code is identical to `76f0517`, the InsertHeavy batching pair above; later commits change only RESULTS.md and add report files.
+- **Flags:** the report header, read from each replica's environment: `ids.mode=hilo`, `insert.batching=on`, `photos.routing=sync-only`.
+- **Command:** `./gradlew --no-daemon :chaos-bench:run --args="--target=local --scenario=T1,L1,F3"`, the same scenarios as the M4 rerun below.
+- **Preparation:**
+  - A fresh chaos stack: `down -v --remove-orphans`, then `docker volume rm -f album-store_postgres-data`, then `up --build --wait`.
+  - A 300 s idle wait, then the run under `caffeinate -i -s`.
+  - The machine was on battery, and `pmset -g therm` recorded no thermal or performance warning.
+  - No `top` snapshot was taken.
+- **Run health:** all 5 audits passed, and every health probe was ready.
+
+| Scenario | M7b baseline (identity) | hilo, 2026-12-02 | identity control, 2026-12-02 | **hilo + batching, this run** |
+|---|---|---|---|---|
+| T1 | 13.3 | 6.8 | 6.8 | 8.5: median 119.2 rps (119.2 / 48.8 / 149.0) |
+| L1 | 20 | 0 | 20 | 20: p99 album_get 8 ms, album_list 9 ms, album_create 70 ms, small_upload 167 ms, large_upload e2e 412 ms |
+| F3 | 10 | 10 | 10 | 10 |
+| **T1 + L1 + F3** | **43.3** | **16.8** | **36.8** | **38.5** |
+
+- **T1:** this run's 3 T1 runs span 48.8–149.0 rps, five ramp steps apart. T1 is noise at this resolution (see the rerun below), so no T1 difference is claimed.
+- **No stack-wide stalls.** I used the same definition as the rerun below: 3 or more requests over 1 s with starts less than 5 s apart. Counted from each run's `requests.ndjson` / `step-*.ndjson`, there were 3 small episodes:
+
+| Start (UTC) | Run | Slow requests | Max latency | Operations |
+|---|---|---|---|---|
+| 18:43:59 | T1 run 2, step 9 (about 186 rps) | 8 | 1842 ms | small_upload, large_upload |
+| 18:45:28 | L1 | 3 | 1128 ms | small_upload, large_upload |
+| 18:59:14 | F3 | 3 | 1267 ms | small_upload, large_upload |
+
+- Unlike the 2026-12-02 hilo episodes (up to 143 requests and 5 s, half of them reads), these episodes held uploads only and no reads, and none of them failed L1's thresholds.
+- **L1 isn't attributed to batching.** This run and the 2026-12-02 hilo run share the hilo allocator, and L1 scored 20 here against 0 there. Without the cause of the earlier stalls, one run can't say whether anything changed.
+- **A lead for the open hilo question:** the first attempt at the InsertHeavy pair above was ruined when the laptop slept and the load generator stopped for minutes. Host power state wasn't checked for the 2026-12-02 runs, and the power log no longer covers them (it starts at 2026-12-15). The repeated hilo/identity pair (docs/PLAN.md) should check `pmset -g log` for its window as well as sampling Hikari and Tomcat.
+
 ## M4 chaos rerun: T1, L1, F3 with `ids.mode=hilo`, plus an identity control (local), 2026-12-02
 
 | | hilo | identity control |

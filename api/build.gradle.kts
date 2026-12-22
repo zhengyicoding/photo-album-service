@@ -17,6 +17,8 @@ dependencies {
   implementation(libs.awssdk.sqs)
   implementation(libs.awssdk.apache5.client)
   runtimeOnly(libs.postgresql)
+  // Counts statement executions (round trips) for the album.db.statements metric (SPEC §4.3).
+  implementation(libs.datasource.proxy)
 
   testImplementation(platform(libs.testcontainers.bom))
   testImplementation(libs.spring.boot.starter.test)

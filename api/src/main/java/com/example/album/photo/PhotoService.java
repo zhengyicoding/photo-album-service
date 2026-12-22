@@ -6,7 +6,9 @@ import com.example.album.common.domain.PhotoKeys;
 import com.example.album.common.domain.PhotoNotFoundException;
 import com.example.album.common.domain.PhotoStatus;
 import com.example.album.common.persistence.PhotoRepository;
+import com.example.album.common.persistence.PhotoRepository.NewPhoto;
 import com.example.album.ids.Ids;
+import com.example.album.insert.Inserts;
 import com.example.album.storage.S3PhotoStore;
 import java.io.IOException;
 import java.io.InputStream;
@@ -32,6 +34,8 @@ import org.springframework.web.multipart.MultipartFile;
  * <p>Under {@code ids.mode=hilo} step 1 is an in-memory id from {@link Ids} with no album check;
  * the INSERT's foreign key is the check (2 DB round trips instead of 3). An upload to an unknown
  * album then pays the staging PUT before its 404, and its staging object is deleted best effort.
+ * With {@code insert.batching=on} the INSERT of step 3 shares a batch with concurrent uploads
+ * ({@link Inserts}); it still returns only after the row has committed.
  *
  * <p>The request never compensates: once the row exists, a failed call has an unknown outcome (a
  * timed-out copy may still land; a timed-out UPDATE may have committed). PENDING rows are resolved
@@ -46,11 +50,13 @@ public class PhotoService {
   private final PhotoRepository photos;
   private final S3PhotoStore store;
   private final Ids ids;
+  private final Inserts inserts;
 
-  public PhotoService(PhotoRepository photos, S3PhotoStore store, Ids ids) {
+  public PhotoService(PhotoRepository photos, S3PhotoStore store, Ids ids, Inserts inserts) {
     this.photos = photos;
     this.store = store;
     this.ids = ids;
+    this.inserts = inserts;
   }
 
   public PhotoView upload(long albumId, MultipartFile image) {
@@ -80,8 +86,9 @@ public class PhotoService {
     // since the check above (the staging object is then left for the lifecycle rule); under hilo,
     // this is the album check, and the staging object is deleted best effort.
     try {
-      photos.insert(
-          photoId, albumId, finalKey, image.getSize(), type.mimeType(), PhotoStatus.PENDING);
+      inserts.photo(
+          new NewPhoto(
+              photoId, albumId, finalKey, image.getSize(), type.mimeType(), PhotoStatus.PENDING));
     } catch (AlbumNotFoundException e) {
       if (hilo) {
         store.deleteQuietly(stagingKey);

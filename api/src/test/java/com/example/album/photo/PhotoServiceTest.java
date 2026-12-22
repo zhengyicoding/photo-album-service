@@ -18,7 +18,9 @@ import com.example.album.common.domain.AlbumNotFoundException;
 import com.example.album.common.domain.Photo;
 import com.example.album.common.domain.PhotoStatus;
 import com.example.album.common.persistence.PhotoRepository;
+import com.example.album.common.persistence.PhotoRepository.NewPhoto;
 import com.example.album.ids.Ids;
+import com.example.album.insert.Inserts;
 import com.example.album.storage.S3PhotoStore;
 import com.example.album.storage.StorageUnavailableException;
 import java.io.InputStream;
@@ -48,9 +50,13 @@ class PhotoServiceTest {
           Instant.EPOCH,
           Instant.EPOCH);
 
+  static final NewPhoto PENDING_ROW =
+      new NewPhoto(1001, 7, "photos/7/1001", PNG.length, "image/png", PhotoStatus.PENDING);
+
   PhotoRepository photos;
   S3PhotoStore store;
   Ids ids;
+  Inserts inserts;
   PhotoService service;
 
   @BeforeEach
@@ -58,7 +64,8 @@ class PhotoServiceTest {
     photos = mock(PhotoRepository.class);
     store = mock(S3PhotoStore.class);
     ids = mock(Ids.class); // identity unless a test says otherwise
-    service = new PhotoService(photos, store, ids);
+    inserts = mock(Inserts.class);
+    service = new PhotoService(photos, store, ids, inserts);
     when(photos.reserveIdForAlbum(7)).thenReturn(Optional.of(1001L));
     when(photos.markCompleted(1001)).thenReturn(Optional.of(COMPLETED));
     when(store.presignGet("photos/7/1001")).thenReturn(URI.create("http://s3/photos/7/1001"));
@@ -69,14 +76,12 @@ class PhotoServiceTest {
     var view = service.upload(7, IMAGE);
     assertThat(view.photo()).isEqualTo(COMPLETED);
 
-    InOrder order = inOrder(photos, store);
+    InOrder order = inOrder(photos, store, inserts);
     order.verify(photos).reserveIdForAlbum(7);
     order
         .verify(store)
         .put(eq("staging/1001"), any(InputStream.class), eq((long) PNG.length), eq("image/png"));
-    order
-        .verify(photos)
-        .insert(1001, 7, "photos/7/1001", PNG.length, "image/png", PhotoStatus.PENDING);
+    order.verify(inserts).photo(PENDING_ROW);
     order.verify(store).copy("staging/1001", "photos/7/1001");
     order.verify(photos).markCompleted(1001);
     order.verify(store).deleteQuietly("staging/1001");
@@ -111,9 +116,8 @@ class PhotoServiceTest {
 
   @Test
   void albumDeletedMidUploadIs404AndNothingIsCopied() {
-    // The repository maps the photo_album_id_fkey violation to AlbumNotFoundException.
-    when(photos.insert(anyLong(), anyLong(), anyString(), anyLong(), anyString(), any()))
-        .thenThrow(new AlbumNotFoundException(7));
+    // Inserts maps the photo_album_id_fkey violation to AlbumNotFoundException.
+    doThrow(new AlbumNotFoundException(7)).when(inserts).photo(any());
     assertThatThrownBy(() -> service.upload(7, IMAGE)).isInstanceOf(AlbumNotFoundException.class);
     verify(store, never()).copy(anyString(), anyString());
   }
@@ -121,8 +125,7 @@ class PhotoServiceTest {
   @Test
   void unrelatedIntegrityErrorOnInsertSurfaces() {
     DataIntegrityViolationException duplicate = new DataIntegrityViolationException("photo_pkey");
-    when(photos.insert(anyLong(), anyLong(), anyString(), anyLong(), anyString(), any()))
-        .thenThrow(duplicate);
+    doThrow(duplicate).when(inserts).photo(any());
     assertThatThrownBy(() -> service.upload(7, IMAGE)).isSameAs(duplicate);
     verify(store, never()).copy(anyString(), anyString());
   }
@@ -136,8 +139,7 @@ class PhotoServiceTest {
 
   @Test
   void identityUnknownAlbumLeavesStagingForTheLifecycleRuleWhenDeletedMidUpload() {
-    when(photos.insert(anyLong(), anyLong(), anyString(), anyLong(), anyString(), any()))
-        .thenThrow(new AlbumNotFoundException(7));
+    doThrow(new AlbumNotFoundException(7)).when(inserts).photo(any());
     assertThatThrownBy(() -> service.upload(7, IMAGE)).isInstanceOf(AlbumNotFoundException.class);
     verify(store, never()).deleteQuietly(anyString()); // baseline behavior, unchanged
   }
@@ -155,13 +157,11 @@ class PhotoServiceTest {
     var view = service.upload(7, IMAGE);
     assertThat(view.photo()).isEqualTo(COMPLETED);
     verify(photos, never()).reserveIdForAlbum(anyLong());
-    InOrder order = inOrder(photos, store);
+    InOrder order = inOrder(photos, store, inserts);
     order
         .verify(store)
         .put(eq("staging/1001"), any(InputStream.class), eq((long) PNG.length), eq("image/png"));
-    order
-        .verify(photos)
-        .insert(1001, 7, "photos/7/1001", PNG.length, "image/png", PhotoStatus.PENDING);
+    order.verify(inserts).photo(PENDING_ROW);
     order.verify(store).copy("staging/1001", "photos/7/1001");
     order.verify(photos).markCompleted(1001);
     order.verify(store).deleteQuietly("staging/1001");
@@ -170,8 +170,7 @@ class PhotoServiceTest {
   @Test
   void hiloUnknownAlbumIs404AfterStagingAndDeletesTheStagingObject() {
     hilo();
-    when(photos.insert(anyLong(), eq(8L), anyString(), anyLong(), anyString(), any()))
-        .thenThrow(new AlbumNotFoundException(8));
+    doThrow(new AlbumNotFoundException(8)).when(inserts).photo(any());
     assertThatThrownBy(() -> service.upload(8, IMAGE)).isInstanceOf(AlbumNotFoundException.class);
     verify(store).put(eq("staging/1001"), any(InputStream.class), anyLong(), anyString());
     verify(store).deleteQuietly("staging/1001");

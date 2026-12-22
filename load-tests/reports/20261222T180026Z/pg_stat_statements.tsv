@@ -1,0 +1,13 @@
+10833	10833	INSERT INTO album (id, title, artist, year, description) VALUES ($1, $2, $3, $4, $5)
+10789	10789	SELECT 1 FROM ONLY "public"."album" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+10789	10789	UPDATE photo SET status = 'COMPLETED', updated_at = now() WHERE id = $1 AND status = 'PENDING' RETURNING id, album_id, s3_key, size_bytes, content_type, status, created_at, updated_at
+10629	10629	INSERT INTO photo (id, album_id, s3_key, size_bytes, content_type, status) VALUES ($1, $2, $3, $4, $5, $6)
+52	104	INSERT INTO photo (id, album_id, s3_key, size_bytes, content_type, status) VALUES ($1, $2, $3, $4, $5, $6),($7, $8, $9, $10, $11, $12)
+38	0	SELECT id, album_id, s3_key, size_bytes, content_type, status, created_at, updated_at FROM photo WHERE status = $3 AND updated_at < now() - make_interval(secs => $1) ORDER BY updated_at LIMIT $2
+38	0	SELECT id, album_id, s3_key, size_bytes, content_type, status, created_at, updated_at FROM photo WHERE status = $2 ORDER BY updated_at LIMIT $1
+25	50	INSERT INTO album (id, title, artist, year, description) VALUES ($1, $2, $3, $4, $5),($6, $7, $8, $9, $10)
+20	20	SELECT nextval($1::regclass)
+14	56	INSERT INTO photo (id, album_id, s3_key, size_bytes, content_type, status) VALUES ($1, $2, $3, $4, $5, $6),($7, $8, $9, $10, $11, $12),($13, $14, $15, $16, $17, $18),($19, $20, $21, $22, $23, $24)
+7	28	INSERT INTO album (id, title, artist, year, description) VALUES ($1, $2, $3, $4, $5),($6, $7, $8, $9, $10),($11, $12, $13, $14, $15),($16, $17, $18, $19, $20)
+1	1	SELECT (SELECT last_value FROM album_id_seq), (SELECT last_value FROM photo_id_seq), (SELECT count(*) FROM album), (SELECT count(*) FROM photo WHERE status = $1), (SELECT count(*) FROM photo)
+1	1	SELECT pg_stat_statements_reset()

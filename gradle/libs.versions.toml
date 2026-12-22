@@ -16,6 +16,7 @@ snakeyaml = "2.6"
 postgresql = "42.7.14"
 flyway = "12.4.0"
 junit = "6.0.3"
+datasource-proxy = "1.11.2"
 assertj = "3.27.7"
 
 [libraries]
@@ -54,6 +55,7 @@ spring-tx = { module = "org.springframework:spring-tx" }
 spring-context = { module = "org.springframework:spring-context" }
 postgresql = { module = "org.postgresql:postgresql" }
 hikaricp = { module = "com.zaxxer:HikariCP" }
+datasource-proxy = { module = "net.ttddyy:datasource-proxy", version.ref = "datasource-proxy" }
 awssdk-s3 = { module = "software.amazon.awssdk:s3" }
 awssdk-sqs = { module = "software.amazon.awssdk:sqs" }
 awssdk-apache5-client = { module = "software.amazon.awssdk:apache5-client" }

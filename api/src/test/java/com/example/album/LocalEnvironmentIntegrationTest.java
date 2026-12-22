@@ -63,4 +63,20 @@ class LocalEnvironmentIntegrationTest {
             .get(QueueAttributeName.REDRIVE_POLICY);
     assertThat(redrive).contains("photo-uploads-dlq").contains("\"maxReceiveCount\":\"5\"");
   }
+
+  @Test
+  void hikariPoolMetricsAreExposed() {
+    assertThat(get("/actuator/metrics/hikaricp.connections.pending"))
+        .contains("\"name\":\"hikaricp.connections.pending\"");
+    assertThat(get("/actuator/metrics/hikaricp.connections.timeout"))
+        .contains("\"name\":\"hikaricp.connections.timeout\"");
+  }
+
+  @Test
+  void statementExecutionsAreCounted() {
+    get("/albums"); // at least one SELECT through the pool (the db health check uses isValid())
+    assertThat(get("/actuator/metrics/album.db.statements"))
+        .contains("\"name\":\"album.db.statements\"")
+        .contains("\"tag\":\"type\"");
+  }
 }

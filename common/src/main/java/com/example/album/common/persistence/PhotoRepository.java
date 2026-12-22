@@ -9,7 +9,9 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.ArgumentPreparedStatementSetter;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.ParameterizedPreparedStatementSetter;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
@@ -19,6 +21,27 @@ public class PhotoRepository {
 
   private static final String COLUMNS =
       "id, album_id, s3_key, size_bytes, content_type, status, created_at, updated_at";
+
+  /**
+   * Single-row INSERT of a {@link NewPhoto} (no {@code RETURNING}), shared by {@link #insert} and
+   * the batching path ({@link BatchingInserter}).
+   */
+  public static final String INSERT_SQL =
+      "INSERT INTO photo (id, album_id, s3_key, size_bytes, content_type, status)"
+          + " VALUES (?, ?, ?, ?, ?, ?)";
+
+  /** Binds a {@link NewPhoto} to {@link #INSERT_SQL}. */
+  public static final ParameterizedPreparedStatementSetter<NewPhoto> INSERT_BINDER =
+      (ps, p) -> new ArgumentPreparedStatementSetter(p.insertArgs()).setValues(ps);
+
+  /** A photo row to insert; its id is already allocated. */
+  public record NewPhoto(
+      long id, long albumId, String s3Key, long sizeBytes, String contentType, PhotoStatus status) {
+
+    Object[] insertArgs() {
+      return new Object[] {id, albumId, s3Key, sizeBytes, contentType, status.name()};
+    }
+  }
 
   private static final RowMapper<Photo> ROW_MAPPER = PhotoRepository::mapRow;
 
@@ -42,39 +65,39 @@ public class PhotoRepository {
   }
 
   /**
-   * Inserts a photo row with an id from {@link #reserveIdForAlbum}.
+   * Inserts a photo row with an id from {@link #reserveIdForAlbum} or the hi-lo allocator.
    *
-   * @throws AlbumNotFoundException if the album was deleted after the id was reserved (the {@code
-   *     photo_album_id_fkey} violation, and only that one)
+   * @throws AlbumNotFoundException if there is no such album (the {@code photo_album_id_fkey}
+   *     violation, and only that one; see {@link #albumNotFound})
    */
   public Photo insert(
       long id, long albumId, String s3Key, long sizeBytes, String contentType, PhotoStatus status) {
+    NewPhoto row = new NewPhoto(id, albumId, s3Key, sizeBytes, contentType, status);
     Photo photo;
     try {
       photo =
-          jdbc.queryForObject(
-              "INSERT INTO photo (id, album_id, s3_key, size_bytes, content_type, status)"
-                  + " VALUES (?, ?, ?, ?, ?, ?) RETURNING "
-                  + COLUMNS,
-              ROW_MAPPER,
-              id,
-              albumId,
-              s3Key,
-              sizeBytes,
-              contentType,
-              status.name());
+          jdbc.queryForObject(INSERT_SQL + " RETURNING " + COLUMNS, ROW_MAPPER, row.insertArgs());
     } catch (DataIntegrityViolationException e) {
-      if (ConstraintViolations.isForeignKeyViolation(e, ConstraintViolations.PHOTO_ALBUM_FK)) {
-        // The album was deleted after reserveIdForAlbum: either committed before this INSERT, or
-        // in flight, in which case the FK check waited for the delete to commit. No row written.
-        throw new AlbumNotFoundException(albumId);
-      }
-      throw e; // any other integrity error is a bug: let it surface
+      throw albumNotFound(e, albumId);
     }
     if (photo == null) {
       throw new IllegalStateException("INSERT ... RETURNING produced no row");
     }
     return photo;
+  }
+
+  /**
+   * Maps a failed photo INSERT: the {@code photo_album_id_fkey} violation means the album does not
+   * exist, either deleted after the id was reserved (committed before the INSERT, or in flight, in
+   * which case the FK check waited for the delete to commit) or never there (hi-lo has no separate
+   * check). No row was written. Any other integrity error is a bug and is returned unchanged, to
+   * surface.
+   */
+  public static RuntimeException albumNotFound(DataIntegrityViolationException e, long albumId) {
+    if (ConstraintViolations.isForeignKeyViolation(e, ConstraintViolations.PHOTO_ALBUM_FK)) {
+      return new AlbumNotFoundException(albumId);
+    }
+    return e;
   }
 
   /**

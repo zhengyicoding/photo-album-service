@@ -1,0 +1,101 @@
+{
+  "id": "20261222T180026Z",
+  "commit": "76f0517f73f90a78a29998cec9556bdc223aa5e7",
+  "dirty_files": 0,
+  "ids_mode": "hilo",
+  "insert_batching": "on",
+  "offered_rate": 120.0,
+  "duration_s": 180,
+  "gatling_report": "load-tests/build/reports/gatling/insertheavy-20261222180107822",
+  "db": {
+    "album_rows": 10911,
+    "photo_rows": 10789,
+    "photo_completed": 10789,
+    "album_round_trips": 10875,
+    "photo_round_trips": 21494,
+    "album_round_trips_per_create": 0.9967005773989552,
+    "photo_round_trips_per_upload": 1.9922142923347854,
+    "statement_calls": {
+      "album_insert": 10865,
+      "photo_complete": 10789,
+      "photo_insert": 10695,
+      "hilo_nextval": 20
+    },
+    "album_blocks": 10,
+    "photo_blocks": 10,
+    "other_statements": [
+      {
+        "calls": 10789,
+        "query": "SELECT 1 FROM ONLY \"public\".\"album\" x WHERE \"id\" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x"
+      },
+      {
+        "calls": 38,
+        "query": "SELECT id, album_id, s3_key, size_bytes, content_type, status, created_at, updated_at FROM photo WHERE status = $3 AND updated_at < now() - make_interval(secs => $1) ORDER BY updated_at LIMIT $2"
+      },
+      {
+        "calls": 38,
+        "query": "SELECT id, album_id, s3_key, size_bytes, content_type, status, created_at, updated_at FROM photo WHERE status = $2 ORDER BY updated_at LIMIT $1"
+      },
+      {
+        "calls": 1,
+        "query": "SELECT (SELECT last_value FROM album_id_seq), (SELECT last_value FROM photo_id_seq), (SELECT count(*) FROM album), (SELECT count(*) FROM photo WHERE status = $1), (SELECT count(*) FROM photo)"
+      },
+      {
+        "calls": 1,
+        "query": "SELECT pg_stat_statements_reset()"
+      }
+    ],
+    "client_executions": {
+      "select/batch=false": 92,
+      "insert/batch=true": 21538,
+      "update/batch=false": 10789
+    },
+    "insert_batches": {
+      "album": {
+        "batches": 10857,
+        "rows": 10911,
+        "rows_per_batch": 1.005
+      },
+      "photo": {
+        "batches": 10681,
+        "rows": 10789,
+        "rows_per_batch": 1.01
+      }
+    }
+  },
+  "http": {
+    "album_create": {
+      "requests": 10811,
+      "ok": 10811,
+      "ko": 0,
+      "no_response": 0,
+      "p50_ms": 7,
+      "p95_ms": 10,
+      "p99_ms": 22,
+      "max_ms": 164,
+      "ok_per_s": 60.06
+    },
+    "photo_upload": {
+      "requests": 10789,
+      "ok": 10789,
+      "ko": 0,
+      "no_response": 0,
+      "p50_ms": 15,
+      "p95_ms": 22,
+      "p99_ms": 78,
+      "max_ms": 303,
+      "ok_per_s": 59.94
+    },
+    "all": {
+      "requests": 21600,
+      "ok": 21600,
+      "ko": 0,
+      "no_response": 0,
+      "p50_ms": 12,
+      "p95_ms": 19,
+      "p99_ms": 52,
+      "max_ms": 303,
+      "ok_per_s": 120.0
+    }
+  }
+}

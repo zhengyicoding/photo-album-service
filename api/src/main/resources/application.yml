@@ -27,6 +27,8 @@ spring:
         connectTimeout: ${DB_CONNECT_TIMEOUT_SECONDS:2}
         socketTimeout: ${DB_SOCKET_TIMEOUT_SECONDS:30}
         ApplicationName: album-api
+        # Send a JDBC batch as multi-row INSERTs (insert.batching=on); no effect on single statements.
+        reWriteBatchedInserts: true
 
   servlet:
     multipart:
@@ -56,6 +58,15 @@ album:
   ids:
     # identity (baseline): the column default assigns ids. hilo: per-replica blocks of 1000 (M4).
     mode: ${IDS_MODE:identity}
+  insert:
+    # off (baseline): one INSERT per request. on: concurrent INSERTs share a batch (needs ids.mode=hilo).
+    # Flush at max-batch rows or max-delay after the first row (SPEC §4.3). docs/ARCHITECTURE.md "Insert batching".
+    batching: ${INSERT_BATCHING:off}
+    max-batch: ${INSERT_BATCH_MAX_ROWS:50}
+    max-delay: ${INSERT_BATCH_MAX_DELAY:5ms}
+    queue-capacity: ${INSERT_BATCH_QUEUE_CAPACITY:1000}
+    max-in-flight: ${INSERT_BATCH_MAX_IN_FLIGHT:2}
+    wait-timeout: ${INSERT_BATCH_WAIT_TIMEOUT:32s}
   aws:
     region: ${AWS_REGION:us-east-1}
     s3:

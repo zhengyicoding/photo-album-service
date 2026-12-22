@@ -26,6 +26,21 @@ A separate check would make hi-lo save nothing per upload. That would leave only
 
 Measured round trips per operation are in docs/RESULTS.md (M4).
 
+### Insert batching (M4)
+`insert.batching=on` (`INSERT_BATCHING`, default `off`) sends album and photo INSERTs from concurrent requests to Postgres together, as one JDBC batch (`BatchingInserter`, SPEC §4.3). pgjdbc's `reWriteBatchedInserts=true` (always set) turns the batch into multi-row INSERTs, sent before a single Sync, so a whole batch is one client round trip.
+
+- **Flush rule:** at `max-batch` rows (50) or `max-delay` (5 ms) after the batch's first row, whichever comes first. One flusher thread per table and replica collects rows, and up to `max-in-flight` (2) batches per table run at once.
+- **Durability is unchanged:** the request thread blocks until its batch has committed, so a `201` still means the row is in the database. Batching adds up to `max-delay` of latency per INSERT and saves round trips (and connection hold time) only when requests arrive close together.
+- **Requires `ids.mode=hilo`.** A batch returns no rows, so every value, including the id, must be known before the INSERT. Under `identity` the id would come from `RETURNING`, and multi-row `RETURNING` order isn't guaranteed. The app refuses to start with `batching=on` under `identity`.
+- **No explicit transaction.** In autocommit mode Postgres runs everything before the Sync as one implicit transaction, so a batch (even one rewritten into 32 + 16 + 2 rows) is all-or-nothing without BEGIN/COMMIT round trips. `BatchingInserterTest.anAutocommitBatchIsAtomicAcrossRewrittenStatements` pins this.
+- **One bad row fails only itself.** If a batch fails with an integrity error, every row in it is retried as its own INSERT and gets its own outcome. Under hilo the photo FK is the album check, so an upload to an unknown album must not take its batch-mates down with it (`album.insert.batch.fallback` counts these retries). A side effect: rows in a batch with a photo whose album is being deleted wait together on that album's row lock (see "Album deletion is restricted while photos exist").
+- **Any other failure (connection, pool or query timeout) fails the batch and every row queued behind it,** with no retry. An outage then costs no extra load, and queued requests get their `503 DATABASE_UNAVAILABLE` after one pool timeout instead of several.
+- **Bounded:** at most `queue-capacity` (1000) rows wait per table. A full queue rejects at once with `503 DATABASE_UNAVAILABLE` (`album.insert.batch.rejected`). A request waits at most `wait-timeout` (32 s = Hikari's 2 s connection timeout + pgjdbc's 30 s socket timeout, the worst case of a direct INSERT) and then gets `503 DATABASE_UNAVAILABLE`. As with a socket timeout on a direct INSERT, the outcome is then unknown: the batch may still commit. A late PENDING photo row is resolved by the sweeper like any other.
+- **Shutdown:** the inserters close after Tomcat's graceful drain. They write every queued row first, so no accepted request loses its INSERT.
+- **Connections:** batches take connections from the same Hikari pool as request threads, at most `max-in-flight` per table (4 per replica with the defaults). See "Connection pool sizing".
+
+Measured round trips per insert, batching off vs. on: docs/RESULTS.md (M4).
+
 ### Album deletion is restricted while photos exist (M2)
 `photo.album_id` references `album(id)` without `ON DELETE CASCADE`. A cascading delete would remove photo rows but leave their S3 objects behind, which the chaos auditor counts as orphans. `DELETE /albums/{id}` returns `409 ALBUM_HAS_PHOTOS` instead.
 
@@ -146,4 +161,21 @@ Readiness checks only the DB. S3 and SQS have their own indicators (`/actuator/h
 JSON (ECS) logs by default (`LOG_FORMAT`, default `ecs`); the `local` profile uses plain text. `RequestIdFilter` puts `requestId` in the MDC (reusing a well-formed `X-Request-Id`, otherwise a UUID) and echoes it in the response.
 
 ## Connection pool sizing
-To be written in M4 (tasks × pool size vs. RDS `max_connections`).
+Every api replica has one Hikari pool. All settings are externalized (`DB_POOL_*`, application.yml); the defaults follow SPEC §4.4: `maximum-pool-size` 10, `minimum-idle` = max (a fixed-size pool, no ramp-up under a burst), `connection-timeout` 2 s (a request fails fast with `503 DATABASE_UNAVAILABLE` instead of queuing behind a stuck pool), and `max-lifetime` 25 min, below RDS, NAT and LB idle limits. Leak detection is off by default (`DB_POOL_LEAK_DETECTION_THRESHOLD_MS`; set it in dev). Pool metrics are exposed as `hikaricp.connections.{active,idle,pending,timeout}` (`/actuator/metrics`), and client round trips as `album.db.statements`.
+
+**Who uses a replica's pool:** request threads (Tomcat allows up to 200, so the pool, not Tomcat, bounds DB concurrency); with `insert.batching=on`, up to `max-in-flight` × 2 tables = 4 batch writers; the `PendingUploadSweeper` (one thread); and health checks.
+
+**The budget:** every pool's maximum must fit under the server's limit at the worst moment, not the average one:
+
+```
+(max api tasks during a deploy) × DB_POOL_MAX_SIZE
+  + (worker tasks × worker pool size)              # M5
+  + admin headroom (migrations, psql, monitoring, the chaos auditor)
+  ≤ max_connections − superuser_reserved_connections
+```
+
+- **During a rolling deploy** ECS starts new tasks before stopping old ones (minimum healthy 100%), so the task count can briefly reach twice the desired count. With autoscaling, use the maximum task count, doubled.
+- **Local (compose):** 2 replicas × 10 = 20 connections, against `max_connections=200` set in docker-compose.yml (Postgres reserves 3 of them for superusers by default). There is room for the load-test and chaos-bench tooling.
+- **AWS (M8):** RDS sets `max_connections` from instance memory by default, so the instance class decides the budget. M8 records the value (`SHOW max_connections`) and the task maximum next to this formula. No number is claimed here before that.
+
+**Why 10 per replica.** By Little's law, the connections busy on average = statement rate × time each statement holds a connection. A replica therefore saturates its pool at 10 ÷ (statement time) statements per second. At sub-millisecond statements that's far above the load the local stack sees. The pool is sized for when statements slow down instead: with +200 ms of DB latency (chaos F3), a connection completes about 5 statements per second, so 10 connections carry about 50 per second per replica. Beyond that, requests wait up to `connection-timeout` and then fail fast. Batching (`insert.batching=on`) lowers that rate for INSERTs, because one connection holds a whole batch. A bigger pool wouldn't help an overloaded database. It would only move the queue from Hikari, where it is bounded and observable, into Postgres.
