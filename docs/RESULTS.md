@@ -121,6 +121,39 @@ Every load-test and chaos result in this repo goes here, each with its report pa
 - The SPEC M4 claim "fewer DB round trips per insert" is met by hi-lo: photo upload 3 → 2 round trips (pair above), and the album create's id costs about 0.001 of a round trip. Batching's contribution on this hardware is the 0–8% above.
 - Whether batching helps at AWS-scale per-task rates is for M10 to measure.
 
+## M4 chaos: T1, L1, F3 with `ids.mode=hilo` and `insert.batching=on` (local), 2026-12-22
+
+- **Report:** [`chaos-bench/reports/20261222T181944Z/report.md`](../chaos-bench/reports/20261222T181944Z/report.md), **SCORED**, rubric v1.1. Run 2026-12-22 18:19:44Z to 19:02:06Z.
+- **Commit:** `3eb6c3e8817306cf89bfaf454bcbe625a2965267`, clean tree. Its runtime code is identical to `76f0517`, the InsertHeavy batching pair above; later commits change only RESULTS.md and add report files.
+- **Flags:** the report header, read from each replica's environment: `ids.mode=hilo`, `insert.batching=on`, `photos.routing=sync-only`.
+- **Command:** `./gradlew --no-daemon :chaos-bench:run --args="--target=local --scenario=T1,L1,F3"`, the same scenarios as the M4 rerun below.
+- **Preparation:**
+  - A fresh chaos stack: `down -v --remove-orphans`, then `docker volume rm -f album-store_postgres-data`, then `up --build --wait`.
+  - A 300 s idle wait, then the run under `caffeinate -i -s`.
+  - The machine was on battery, and `pmset -g therm` recorded no thermal or performance warning.
+  - No `top` snapshot was taken.
+- **Run health:** all 5 audits passed, and every health probe was ready.
+
+| Scenario | M7b baseline (identity) | hilo, 2026-12-02 | identity control, 2026-12-02 | **hilo + batching, this run** |
+|---|---|---|---|---|
+| T1 | 13.3 | 6.8 | 6.8 | 8.5: median 119.2 rps (119.2 / 48.8 / 149.0) |
+| L1 | 20 | 0 | 20 | 20: p99 album_get 8 ms, album_list 9 ms, album_create 70 ms, small_upload 167 ms, large_upload e2e 412 ms |
+| F3 | 10 | 10 | 10 | 10 |
+| **T1 + L1 + F3** | **43.3** | **16.8** | **36.8** | **38.5** |
+
+- **T1:** this run's 3 T1 runs span 48.8–149.0 rps, five ramp steps apart. T1 is noise at this resolution (see the rerun below), so no T1 difference is claimed.
+- **No stack-wide stalls.** I used the same definition as the rerun below: 3 or more requests over 1 s with starts less than 5 s apart. Counted from each run's `requests.ndjson` / `step-*.ndjson`, there were 3 small episodes:
+
+| Start (UTC) | Run | Slow requests | Max latency | Operations |
+|---|---|---|---|---|
+| 18:43:59 | T1 run 2, step 9 (about 186 rps) | 8 | 1842 ms | small_upload, large_upload |
+| 18:45:28 | L1 | 3 | 1128 ms | small_upload, large_upload |
+| 18:59:14 | F3 | 3 | 1267 ms | small_upload, large_upload |
+
+- Unlike the 2026-12-02 hilo episodes (up to 143 requests and 5 s, half of them reads), these episodes held uploads only and no reads, and none of them failed L1's thresholds.
+- **L1 isn't attributed to batching.** This run and the 2026-12-02 hilo run share the hilo allocator, and L1 scored 20 here against 0 there. Without the cause of the earlier stalls, one run can't say whether anything changed.
+- **A lead for the open hilo question:** the first attempt at the InsertHeavy pair above was ruined when the laptop slept and the load generator stopped for minutes. Host power state wasn't checked for the 2026-12-02 runs, and the power log no longer covers them (it starts at 2026-12-15). The repeated hilo/identity pair (docs/PLAN.md) should check `pmset -g log` for its window as well as sampling Hikari and Tomcat.
+
 ## M4 chaos rerun: T1, L1, F3 with `ids.mode=hilo`, plus an identity control (local), 2026-12-02
 
 | | hilo | identity control |
