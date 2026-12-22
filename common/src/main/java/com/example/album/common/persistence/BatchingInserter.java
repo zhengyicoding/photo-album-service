@@ -251,6 +251,11 @@ public final class BatchingInserter<T> implements AutoCloseable {
       }
     } catch (Throwable e) {
       batch.forEach(p -> p.done().completeExceptionally(e));
+      // The rows queued behind this batch would most likely hit the same failure (DB down, pool
+      // timeout), each after another wait: fail them now so their requests get a fast 503.
+      List<Pending<T>> queued = new ArrayList<>();
+      queue.drainTo(queued);
+      queued.forEach(p -> p.done().completeExceptionally(e));
     }
   }
 

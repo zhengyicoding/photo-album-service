@@ -337,4 +337,44 @@ class BatchingInserterTest {
         .isInstanceOf(DataIntegrityViolationException.class);
     assertThat(rows).noneMatch(c -> exists(c.id()));
   }
+
+  @Test
+  void aFailedBatchAlsoFailsTheRowsQueuedBehindIt() throws Exception {
+    CountDownLatch writing = new CountDownLatch(1);
+    CountDownLatch release = new CountDownLatch(1);
+    ParameterizedPreparedStatementSetter<Child> blockingThenBroken =
+        (ps, c) -> {
+          if (writing.getCount() == 1) {
+            writing.countDown();
+            try {
+              release.await(10, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+              Thread.currentThread().interrupt();
+            }
+          }
+          BINDER.setValues(ps, c);
+        };
+    try (var batching =
+        inserter(
+            "INSERT INTO no_such_table (id, parent_id) VALUES (?, ?)",
+            blockingThenBroken,
+            1,
+            Duration.ZERO,
+            100,
+            1)) {
+      CompletableFuture<Void> first = batching.submit(child());
+      assertThat(writing.await(10, TimeUnit.SECONDS)).isTrue();
+      List<CompletableFuture<Void>> queued = new ArrayList<>();
+      for (int i = 0; i < 5; i++) {
+        queued.add(batching.submit(child()));
+      }
+      release.countDown();
+      assertThat(failure(first)).isInstanceOf(BadSqlGrammarException.class);
+      for (CompletableFuture<Void> f : queued) {
+        assertThat(failure(f)).isInstanceOf(BadSqlGrammarException.class);
+      }
+      // Only the first batch reached the database; the queued rows failed with its error.
+      assertThat(recorder.batches).containsExactly(1);
+    }
+  }
 }
