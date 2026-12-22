@@ -84,7 +84,7 @@ Content-Type: application/json
 | 406 | `NOT_ACCEPTABLE` | `Accept` excludes JSON |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | `Content-Type` is not `application/json` |
 | 500 | `INTERNAL_ERROR` | Unexpected server error |
-| 503 | `DATABASE_UNAVAILABLE` | DB unreachable, pool exhausted, or query timed out (`Retry-After: 1`) |
+| 503 | `DATABASE_UNAVAILABLE` | DB unreachable, pool exhausted, or query timed out; with `insert.batching=on`, also when the INSERT queue is full or the batch did not commit within 32 s (`Retry-After: 1`) |
 
 Validation error example:
 ```json
@@ -241,6 +241,8 @@ Under `ids.mode=hilo` (off by default), the album check happens **after the file
 - The client has already sent the whole file. The staging object is deleted best effort.
 - If S3 is unavailable, an upload to an unknown album gets `503 STORAGE_UNAVAILABLE` instead of `404`. Under `identity`, the check comes before any S3 call.
 
+`insert.batching=on` (off by default, requires `ids.mode=hilo`) changes no status code or guarantee for album creates and uploads. A `201` still means the row has committed, and an upload to an unknown album still fails alone with `404`. The INSERT may wait up to 5 ms to share a batch with concurrent requests. A full INSERT queue, or a batch that hasn't committed within 32 s, gives `503 DATABASE_UNAVAILABLE`; the outcome is then unknown, exactly as for a DB timeout without batching (see [Guarantees](#guarantees)).
+
 | Status | `code` | When |
 |---|---|---|
 | 201 | — | Stored and COMPLETED; see [Guarantees](#guarantees) |
@@ -253,7 +255,7 @@ Under `ids.mode=hilo` (off by default), the album check happens **after the file
 | 415 | `UNSUPPORTED_IMAGE_TYPE` | File is not JPEG/PNG/GIF/WebP |
 | 500 | `INTERNAL_ERROR` | Unexpected server error |
 | 503 | `STORAGE_UNAVAILABLE` | S3 failed or timed out after SDK retries (`Retry-After: 1`) |
-| 503 | `DATABASE_UNAVAILABLE` | DB unreachable, pool exhausted, or query timed out (`Retry-After: 1`) |
+| 503 | `DATABASE_UNAVAILABLE` | DB unreachable, pool exhausted, or query timed out; with `insert.batching=on`, also when the INSERT queue is full or the batch did not commit within 32 s (`Retry-After: 1`) |
 | 503 | `UPLOAD_EXPIRED` | The upload stalled long enough that the server abandoned it (`Retry-After: 1`) |
 
 An upload that loses a race with `DELETE /albums/{albumId}` returns `404 ALBUM_NOT_FOUND` and may leave a `staging/<photoId>` object behind. This is expected: staging objects are never served, and the staging lifecycle rule deletes them.
@@ -378,7 +380,7 @@ Every error is `application/problem+json`:
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | Request `Content-Type` not accepted by this endpoint | No |
 | `UNSUPPORTED_IMAGE_TYPE` | 415 | File isn't JPEG/PNG/GIF/WebP | No |
 | `INTERNAL_ERROR` | 500 | Unexpected server error (logged with the request id) | At most once, with backoff. Report the `X-Request-Id` if it persists. The outcome of a write is unknown. |
-| `DATABASE_UNAVAILABLE` | 503 | DB unreachable, pool exhausted, or query timed out | Yes, after `Retry-After`, with backoff. For writes, see [outcome unknown](#guarantees). |
+| `DATABASE_UNAVAILABLE` | 503 | DB unreachable, pool exhausted, or query timed out; with `insert.batching=on`, also a full INSERT queue or a batch that did not commit in time | Yes, after `Retry-After`, with backoff. For writes, see [outcome unknown](#guarantees). |
 | `STORAGE_UNAVAILABLE` | 503 | S3 failed or timed out | Yes, after `Retry-After`, with backoff. Reads of albums and photo metadata keep working meanwhile. |
 | `UPLOAD_EXPIRED` | 503 | The upload stalled and the server abandoned it; nothing was kept | Yes, after `Retry-After` |
 | `SERVICE_UNAVAILABLE` | 503 | Generic framework 503 (not produced by any current code path) | Yes, with backoff |
@@ -450,7 +452,7 @@ Errors produced by infrastructure in front of the app, such as nginx or the ALB 
 - **No photo deletion and no photo listing.** An album with any `COMPLETED` photo can't be deleted today (`409 ALBUM_HAS_PHOTOS`). `GET /albums/{id}/photos` returns `405`.
 - **Strings are not trimmed.** `"  Kind of Blue  "` is stored with its spaces; only all-whitespace values are rejected.
 - **No idempotency keys and no optimistic concurrency** (see [Retries](#retries-and-retry-after)).
-- **IDs** step by 1000 today and will be non-monotonic across replicas after M4.
+- **IDs** step by 1000 under `ids.mode=identity` (the default), and are non-monotonic across replicas under `ids.mode=hilo`.
 - **Offset paging** gets slower on deep pages and is not snapshot-consistent.
 - **Album `GET` does not include photos.** There's no embedded photo list or count.
 
