@@ -211,9 +211,9 @@ public final class ChaosBench {
                 "photos.routing",
                 "sync-only (routing flag not implemented yet)",
                 "ids.mode",
-                idsMode(compose),
+                replicaEnv(compose, "IDS_MODE", "identity"),
                 "insert.batching",
-                "off (flag not implemented yet)"),
+                replicaEnv(compose, "INSERT_BATCHING", "off")),
             "local docker compose: 2 api replicas (768 MB, 1 CPU) behind nginx, Postgres 16, LocalStack 4.14, Toxiproxy 2.13",
             started,
             Instant.now().toString());
@@ -280,18 +280,18 @@ public final class ChaosBench {
   }
 
   /**
-   * The {@code IDS_MODE} each replica actually runs with, read from its environment (unset means
-   * the default, identity).
+   * The value of a flag's environment variable on each replica ({@code IDS_MODE}, {@code
+   * INSERT_BATCHING}), as it actually runs; unset means the app's default.
    */
-  private static String idsMode(Compose compose) {
+  private static String replicaEnv(Compose compose, String variable, String defaultValue) {
     List<String> modes = new ArrayList<>();
     for (String replica : List.of("api-1", "api-2")) {
       Compose.Result r =
-          compose.run(Duration.ofSeconds(10), "exec", "-T", replica, "printenv", "IDS_MODE");
+          compose.run(Duration.ofSeconds(10), "exec", "-T", replica, "printenv", variable);
       // stderr is merged into the output; the value is the last line.
       List<String> lines = r.output().trim().lines().toList();
       String mode = r.exitCode() == 0 && !lines.isEmpty() ? lines.getLast().trim() : "";
-      modes.add(replica + "=" + (mode.isEmpty() ? "identity (unset)" : mode));
+      modes.add(replica + "=" + (mode.isEmpty() ? defaultValue + " (unset)" : mode));
     }
     return modes.stream().map(m -> m.substring(m.indexOf('=') + 1)).distinct().count() == 1
         ? modes.get(0).substring(modes.get(0).indexOf('=') + 1)

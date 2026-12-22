@@ -7,7 +7,9 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.ArgumentPreparedStatementSetter;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.ParameterizedPreparedStatementSetter;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -25,6 +27,27 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class AlbumRepository {
 
   private static final String COLUMNS = "id, title, artist, year, description, created_at";
+
+  /**
+   * Single-row INSERT of a {@link NewAlbum} (no {@code RETURNING}), shared by {@link #insert(long,
+   * AlbumFields)} and the batching path ({@link BatchingInserter}).
+   */
+  public static final String INSERT_WITH_ID_SQL =
+      "INSERT INTO album (id, title, artist, year, description) VALUES (?, ?, ?, ?, ?)";
+
+  /** Binds a {@link NewAlbum} to {@link #INSERT_WITH_ID_SQL}. */
+  public static final ParameterizedPreparedStatementSetter<NewAlbum> INSERT_BINDER =
+      (ps, a) -> new ArgumentPreparedStatementSetter(a.insertArgs()).setValues(ps);
+
+  /** An album row to insert with an already-allocated id ({@code ids.mode=hilo}). */
+  public record NewAlbum(long id, AlbumFields fields) {
+
+    Object[] insertArgs() {
+      return new Object[] {
+        id, fields.title(), fields.artist(), fields.year(), fields.description()
+      };
+    }
+  }
 
   private static final RowMapper<Album> ROW_MAPPER = AlbumRepository::mapRow;
 
@@ -56,15 +79,9 @@ public class AlbumRepository {
   public Album insert(long id, AlbumFields fields) {
     Album album =
         jdbc.queryForObject(
-            "INSERT INTO album (id, title, artist, year, description) VALUES (?, ?, ?, ?, ?)"
-                + " RETURNING "
-                + COLUMNS,
+            INSERT_WITH_ID_SQL + " RETURNING " + COLUMNS,
             ROW_MAPPER,
-            id,
-            fields.title(),
-            fields.artist(),
-            fields.year(),
-            fields.description());
+            new NewAlbum(id, fields).insertArgs());
     if (album == null) {
       throw new IllegalStateException("INSERT ... RETURNING produced no row");
     }

@@ -30,6 +30,8 @@ x-api: &api
     ALBUM_AWS_S3_PUBLICENDPOINT: http://localhost:${LOCALSTACK_HOST_PORT:-4566}
     # identity (default, the baseline) | hilo (M4). Same value on every replica.
     IDS_MODE: ${IDS_MODE:-identity}
+    # off (default, the baseline) | on (M4; requires IDS_MODE=hilo). Same value on every replica.
+    INSERT_BATCHING: ${INSERT_BATCHING:-off}
   # Spring drains in-flight requests for up to 20 s (timeout-per-shutdown-phase; the graceful
   # web-server phase is the only one that waits on requests), then closes the pool and SDK clients
   # in milliseconds. 30 s leaves ~10 s of margin before Docker sends SIGKILL.

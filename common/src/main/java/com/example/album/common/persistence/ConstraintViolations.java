@@ -1,5 +1,6 @@
 package com.example.album.common.persistence;
 
+import java.sql.SQLException;
 import org.postgresql.util.PSQLException;
 import org.postgresql.util.ServerErrorMessage;
 
@@ -17,9 +18,13 @@ public final class ConstraintViolations {
 
   private ConstraintViolations() {}
 
-  /** True if {@code e} (or a cause) is a Postgres foreign-key violation of {@code constraint}. */
+  /**
+   * True if {@code e} (or a cause) is a Postgres foreign-key violation of {@code constraint}. A
+   * {@code BatchUpdateException} may carry the server error only as its {@link
+   * SQLException#getNextException() next exception}, so that is followed too.
+   */
   public static boolean isForeignKeyViolation(Throwable e, String constraint) {
-    for (Throwable c = e; c != null; c = c.getCause()) {
+    for (Throwable c = e; c != null; c = next(c)) {
       if (c instanceof PSQLException p) {
         ServerErrorMessage m = p.getServerErrorMessage();
         return FOREIGN_KEY_VIOLATION.equals(p.getSQLState())
@@ -28,5 +33,12 @@ public final class ConstraintViolations {
       }
     }
     return false;
+  }
+
+  private static Throwable next(Throwable c) {
+    if (c.getCause() == null && c instanceof SQLException s) {
+      return s.getNextException();
+    }
+    return c.getCause();
   }
 }
