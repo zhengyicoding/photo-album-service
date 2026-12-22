@@ -1,0 +1,10 @@
+21651	21651	SELECT 1 FROM ONLY "public"."album" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+21651	21651	INSERT INTO photo (id, album_id, s3_key, size_bytes, content_type, status) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, album_id, s3_key, size_bytes, content_type, status, created_at, updated_at
+21651	21651	UPDATE photo SET status = 'COMPLETED', updated_at = now() WHERE id = $1 AND status = 'PENDING' RETURNING id, album_id, s3_key, size_bytes, content_type, status, created_at, updated_at
+21649	21649	INSERT INTO album (id, title, artist, year, description) VALUES ($1, $2, $3, $4, $5) RETURNING id, title, artist, year, description, created_at
+380	264	UPDATE photo SET status = $2, updated_at = now() WHERE id = $1 AND status = $3
+44	44	SELECT nextval($1::regclass)
+36	248	SELECT id, album_id, s3_key, size_bytes, content_type, status, created_at, updated_at FROM photo WHERE status = $3 AND updated_at < now() - make_interval(secs => $1) ORDER BY updated_at LIMIT $2
+36	0	SELECT id, album_id, s3_key, size_bytes, content_type, status, created_at, updated_at FROM photo WHERE status = $2 ORDER BY updated_at LIMIT $1
+1	1	SELECT pg_stat_statements_reset()
+1	1	SELECT (SELECT last_value FROM album_id_seq), (SELECT last_value FROM photo_id_seq), (SELECT count(*) FROM album), (SELECT count(*) FROM photo WHERE status = $1), (SELECT count(*) FROM photo)
